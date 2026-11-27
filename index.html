@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Курс по Python като игра: 50 мисии в 5 свята, битки, предмети и рисуване с код. На български, за 5.–7. клас.">
+<!-- Корица при споделяне: качи korica.png до играта и смени АДРЕС с истинския линк -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Python Приключение – курс като игра">
+<meta property="og:description" content="50 мисии в 5 свята: битки, предмети, загадки и рисуване с код. Програмирай и спаси кралството!">
+<meta property="og:image" content="https://АДРЕС/korica.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<title>Python Приключение – курс като игра</title>
+<style>
+:root{--ink:#14122a;--yellow:#ffd23f;--green:#43c463;--blue:#2f6fe4;--red:#ef4444;--rpg:#1b2a6b}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;background:var(--ink);color:#fff;font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;font-size:17px;user-select:none}
+.pix{font-family:"Courier New",Consolas,monospace;font-weight:900;text-transform:uppercase;letter-spacing:1px}
+button{font-family:inherit;cursor:pointer}
+/* ===== HUD ===== */
+.hud{flex:none;height:58px;display:flex;align-items:center;gap:10px;padding:0 12px;background:linear-gradient(#34305a,#1d1a38);border-bottom:4px solid #000;z-index:30}
+.hlogo{color:var(--yellow);font-size:19px;text-shadow:2px 2px 0 #000;cursor:pointer;white-space:nowrap}
+.hud .sp{flex:1}
+.hchip{display:flex;align-items:center;gap:6px;background:#0e0c22;border:3px solid #000;box-shadow:inset 0 0 0 2px #4a4580;border-radius:8px;padding:3px 10px;font:900 17px "Courier New",monospace;white-space:nowrap}
+.hearts{font-size:19px;letter-spacing:1px}
+.hit{animation:hit .5s}@keyframes hit{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.lvbar{width:64px;height:10px;background:#000;border:2px solid #4a4580;border-radius:4px;overflow:hidden}.lvbar i{display:block;height:100%;background:var(--green)}
+.hbtn{background:#0e0c22;border:3px solid #000;box-shadow:inset 0 0 0 2px #4a4580;color:#fff;border-radius:8px;font-size:19px;padding:3px 9px}
+#app{flex:1;min-height:0;position:relative;overflow:hidden}
+.screen{position:absolute;inset:0;overflow:hidden}
+/* ===== игрови бутони ===== */
+.gbtn{font:900 20px "Courier New",Consolas,monospace;text-transform:uppercase;color:var(--ink);background:#fff;border:4px solid #000;border-radius:8px;padding:10px 18px;
+ box-shadow:inset -4px -4px 0 rgba(0,0,0,.25),inset 4px 4px 0 rgba(255,255,255,.6),4px 4px 0 #000;transition:transform .06s}
+.gbtn:active{transform:translate(3px,3px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.25),1px 1px 0 #000}
+.gbtn:disabled{opacity:.35;cursor:not-allowed}
+.gbtn.sm{font-size:16px;padding:6px 12px}
+.gbtn.yellow{background:var(--yellow)}.gbtn.green,.gbtn.run{background:var(--green)}.gbtn.blue{background:#5b8cff}.gbtn.red{background:#ff7b7b}.gbtn.purple{background:#b38cff}
+.gbtn.run{font-size:24px;padding:10px 22px}
+.blink{animation:blink 1.1s infinite}@keyframes blink{50%{transform:scale(1.07)}}
+/* ===== фонове / карта ===== */
+.mapsvg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cloud{animation:drift linear infinite}@keyframes drift{from{transform:translateX(-500px)}to{transform:translateX(1300px)}}
+.bob{animation:bob .6s steps(2) infinite}@keyframes bob{50%{transform:translateY(-3px)}}
+.walking .bob{animation:bob .18s steps(2) infinite}
+.node{cursor:pointer}
+.node .plat{transform-box:fill-box;transform-origin:center}
+.node.cur .plat{animation:np 1s infinite}@keyframes np{50%{transform:scale(1.12)}}
+.node:hover .plat{filter:brightness(1.15)}
+.node.lock{cursor:not-allowed}
+.node.shake{animation:hit .4s}
+.float{animation:fl 3s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-6px)}}
+.arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:5;font:900 34px monospace;width:64px;height:84px;border:4px solid #000;border-radius:10px;background:var(--yellow);box-shadow:inset -4px -4px 0 rgba(0,0,0,.25),4px 4px 0 #000;color:var(--ink)}
+.arrow.L{left:12px}.arrow.R{right:12px}.arrow:disabled{opacity:.3}
+.banner{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;background:var(--rpg);border:4px solid #fff;outline:4px solid #000;border-radius:8px;padding:8px 18px;font-size:19px;white-space:nowrap;box-shadow:0 6px 0 rgba(0,0,0,.4)}
+.wbadge{background:var(--yellow);color:var(--ink);border:3px solid #000;border-radius:6px;padding:2px 8px;font:900 15px "Courier New",monospace}
+.maphint{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;background:rgba(0,0,0,.55);padding:6px 14px;border-radius:8px;font-size:15px;white-space:nowrap}
+.lockov{position:absolute;inset:0;background:rgba(10,8,30,.6);display:flex;align-items:center;justify-content:center;z-index:4}
+.rpg{background:var(--rpg);color:#fff;border:4px solid #fff;outline:4px solid #000;border-radius:8px;box-shadow:0 8px 0 rgba(0,0,0,.45)}
+.lockov .rpg{padding:24px 30px;text-align:center;font-size:24px}
+/* ===== начален екран ===== */
+.tcenter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6vh,16px);z-index:2;padding:10px}
+.logo-big{font-size:clamp(46px,11vh,110px);color:var(--yellow);line-height:.9;
+ text-shadow:5px 0 0 #000,-5px 0 0 #000,0 5px 0 #000,0 -5px 0 #000,5px 5px 0 #000,-5px -5px 0 #000,5px -5px 0 #000,-5px 5px 0 #000,9px 10px 0 #000}
+.logo-sub{font-size:clamp(22px,5vh,46px);color:#fff;text-shadow:3px 3px 0 #000,-2px -2px 0 #000;margin-top:-4px}
+.tagline{font-size:clamp(14px,2.4vh,22px);background:rgba(0,0,0,.55);padding:4px 12px;border-radius:6px}.tagline span{color:var(--yellow)}
+.thero svg{height:clamp(70px,15vh,130px);width:auto;filter:drop-shadow(4px 4px 0 rgba(0,0,0,.4))}
+.pixinput{font:900 20px "Courier New",monospace;padding:10px 14px;border:4px solid #000;border-radius:8px;width:min(380px,90vw);text-align:center;background:#fffbe9;color:var(--ink);user-select:text}
+.hello{font-size:20px;background:var(--rpg);border:3px solid #fff;padding:4px 14px;border-radius:6px}
+.trow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.start{font-size:clamp(24px,4.4vh,36px);padding:12px 40px}
+/* ===== ниво ===== */
+.level{display:flex;flex-direction:column;padding:10px 12px 12px;gap:10px}
+.lvhead{flex:none;display:flex;align-items:center;gap:12px}
+.lvtitle{margin:0;font-size:clamp(18px,3vh,26px);color:var(--yellow);text-shadow:3px 3px 0 #000;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rchip{background:#0e0c22;border:3px solid #000;border-radius:8px;padding:4px 10px;font:900 15px "Courier New",monospace;white-space:nowrap}
+.mtabs{display:none;flex:none;gap:8px}
+.mtabs button{flex:1;font:900 17px "Courier New",monospace;padding:8px;border:3px solid #000;border-radius:8px;background:#3b3657;color:#fff}
+.mtabs button.on{background:var(--yellow);color:var(--ink)}
+.lvbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(320px,.85fr) 1.15fr;gap:16px}
+.dialog{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.npcrow{display:flex;gap:12px;align-items:center;padding:12px 14px 8px;flex:none}
+.portrait{width:76px;height:76px;flex:none;background:#9fd5f7;border:4px solid #fff;outline:3px solid #000;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.portrait svg{width:64px;height:auto}
+.npcname{font-size:18px;color:var(--yellow)}
+.hpbar{width:180px;height:14px;background:#000;border:2px solid #fff;margin-top:6px}.hpbar i{display:block;height:100%;background:var(--red);transition:width 1s}
+.dtabs{display:flex;gap:6px;padding:0 14px;flex:none}
+.dtabs button{flex:1;font:900 14px "Courier New",monospace;text-transform:uppercase;padding:6px 4px;border:3px solid #000;border-radius:6px 6px 0 0;background:#0f1a4a;color:#9fb1ff}
+.dtabs button.on{background:#fff;color:var(--ink)}
+.dcontent{flex:1;min-height:0;overflow:auto;margin:0 14px;padding:12px 14px;background:#0f1a4a;border:3px solid #000;border-radius:0 0 6px 6px;line-height:1.45;user-select:text}
+.dcontent p{margin:0 0 8px}
+.say{font-size:19px}
+.say::after{content:"▮";animation:blink 1s infinite;color:var(--yellow)}
+.dcontent code{background:#2b3c8f;color:var(--yellow);padding:1px 5px;border-radius:4px}
+.dcontent b{color:var(--yellow)}
+pre.ex{background:#0a0a18;color:#cfe3ff;border:3px solid #000;border-radius:6px;padding:8px 12px;font-size:15.5px;margin:6px 0;overflow:auto;line-height:1.4}
+.expected{background:#0a0a18;color:#9af7a8;border:3px solid #000;border-radius:6px;padding:6px 12px;font:15.5px/1.4 Consolas,monospace;white-space:pre-wrap;margin-top:4px}
+.dnav{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 12px;flex:none}
+.ddots{display:flex;gap:6px}.ddots i{width:12px;height:12px;background:#3a4a99;border:2px solid #000}.ddots i.on{background:var(--yellow)}
+/* терминал */
+.term{display:flex;flex-direction:column;min-height:0;background:#151427;border:4px solid #000;border-radius:10px;box-shadow:inset 0 0 0 3px #4a4580,0 8px 0 rgba(0,0,0,.45);overflow:hidden}
+.termbar{flex:none;display:flex;align-items:center;gap:7px;padding:7px 12px;background:#2a2640;border-bottom:3px solid #000;font-size:15px}
+.termbar i{width:13px;height:13px;border-radius:50%;border:2px solid #000;display:block}
+.termbar .kbd{margin-left:auto;font-size:12px;opacity:.6}
+.editor{flex:1;min-height:90px;display:flex;background:#1e1d33}
+.gutter{margin:0;padding:10px 8px;color:#6f6a99;text-align:right;font:17px/1.5 Consolas,"Courier New",monospace;background:#17162a;overflow:hidden;min-width:42px}
+.gutter .er{background:var(--red);color:#fff;border-radius:3px;padding:0 3px}
+.editor textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:#f4f1ff;font:17px/1.5 Consolas,"Courier New",monospace;padding:10px;white-space:pre;overflow:auto;tab-size:4;caret-color:var(--yellow);user-select:text}
+.ctrl{flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px;background:#211f3a;border-top:3px solid #000}
+.res{flex:none;padding:7px 12px;font-weight:700;font-size:15.5px;border-top:3px solid #000}
+.res:empty{display:none}
+.res.ok{background:#1f7a3a}.res.bad{background:#8a2230}.res.err{background:#6b3a0e}
+.console{flex:none;height:27%;min-height:70px;overflow:auto;background:#0a0a18;border-top:3px solid #000;padding:8px 12px;color:#9af7a8;font:16px/1.4 Consolas,"Courier New",monospace;white-space:pre-wrap;user-select:text}
+.console .err{color:#ff8f8f}.console .dim{color:#6f6a99}
+.console::before{content:"> ИЗХОД";display:block;color:#6f6a99;font-size:12px;letter-spacing:2px;margin-bottom:2px}
+.qcode{flex:1;min-height:0;margin:0;padding:16px 18px;background:#1e1d33;color:#f4f1ff;font:clamp(18px,3vh,26px)/1.5 Consolas,monospace;overflow:auto}
+.qopts{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#211f3a;border-top:3px solid #000}
+.qopts .gbtn{white-space:pre;font-size:19px;text-transform:none;padding:10px}
+.qopts .good{background:var(--green)}.qopts .wrong{background:#ff7b7b;animation:hit .4s}
+/* ===== оверлеи ===== */
+.ov{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(8,6,24,.78);padding:14px}
+.vic{text-align:center;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.5vh,14px)}
+.vtitle{font-size:clamp(28px,6vh,58px);color:var(--yellow);text-shadow:4px 4px 0 #000,-3px -3px 0 #000;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.12)}}
+.stars{font-size:clamp(36px,7vh,60px);display:flex;gap:10px}.stars span{opacity:0;animation:pop .4s forwards}
+.stars span:nth-child(1){animation-delay:.3s}.stars span:nth-child(2){animation-delay:.55s}.stars span:nth-child(3){animation-delay:.8s}
+.chest svg{height:clamp(80px,16vh,130px);width:auto}
+.lid{transform-origin:4px 30px;animation:lid .4s .9s forwards}@keyframes lid{to{transform:translate(-2px,-10px) rotate(-28deg)}}
+.coinsfly{opacity:0;animation:coins .6s 1.1s forwards}@keyframes coins{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.reward{display:flex;gap:16px;font:900 clamp(22px,4vh,32px) "Courier New",monospace}
+.reward span{background:var(--rpg);border:3px solid #fff;outline:3px solid #000;border-radius:6px;padding:4px 14px}
+.lvup{font-size:clamp(20px,3.4vh,28px);color:#8fd3ff;text-shadow:2px 2px 0 #000}
+.splash{background:none;pointer-events:none;animation:fade 1.3s forwards}
+.splash div{font-size:clamp(32px,8vh,70px);color:#fff;text-shadow:5px 5px 0 #000;animation:pop .4s}
+@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
+.toast{position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:25;background:var(--rpg);border:3px solid #fff;outline:3px solid #000;border-radius:6px;padding:8px 16px;font-weight:700;animation:pop .3s;white-space:nowrap}
+.minus{position:absolute;z-index:40;font-size:30px;pointer-events:none;animation:up 1s forwards}@keyframes up{to{transform:translateY(-50px);opacity:0}}
+.modal{padding:22px;max-width:520px;width:100%;text-align:center}
+.modal h2{margin:0 0 12px;color:var(--yellow)}
+label.row{display:flex;gap:10px;align-items:center;text-align:left;margin:10px 0}
+label.row input{width:22px;height:22px}
+/* сертификат */
+.certwrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;z-index:2}
+.cert{background:#fffdf3;color:var(--ink);border:10px double #b8860b;border-radius:14px;padding:clamp(14px,3vh,34px) 30px;text-align:center;width:min(820px,96%);max-height:calc(100% - 70px);box-shadow:8px 8px 0 #000}
+.cert h1{font-family:"Courier New",monospace;font-size:clamp(28px,6vh,52px);color:#b8860b;margin:4px 0;text-shadow:2px 2px 0 #000}
+.cert .nm{font-size:clamp(26px,5vh,44px);font-weight:900;border-bottom:3px solid var(--ink);display:inline-block;padding:0 20px;margin:clamp(4px,1.5vh,14px) 0;font-family:Georgia,serif}
+.cert p{margin:clamp(4px,1vh,10px) 0;font-size:clamp(15px,2.4vh,19px)}
+.sign{display:flex;justify-content:space-around;margin-top:clamp(14px,4vh,40px);gap:20px}.sign div{border-top:2px solid var(--ink);padding-top:6px;min-width:180px}
+.crow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+/* платно, раница */
+.drawrow{flex:1;min-height:0;display:flex}
+.drawrow .editor{flex:1;min-width:0}
+.cvbox{height:100%;aspect-ratio:1;max-width:58%;flex:none;background:#fffdf3;border-left:3px solid #000;display:flex;align-items:center;justify-content:center}
+.cvbox canvas{width:100%;height:100%;display:block;object-fit:contain}
+.console.small{height:auto;min-height:44px;max-height:16%}
+.bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:52vh;overflow:auto}
+.slot{background:#0f1a4a;border:3px solid #000;box-shadow:inset 0 0 0 2px #3a4a99;border-radius:6px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.slot span{font-size:30px}.slot small{font-size:11.5px;text-align:center;line-height:1.15}
+.slot.empty{opacity:.45}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+@media(max-width:900px){
+ .lvbody{grid-template-columns:1fr}.mtabs{display:flex}
+ .drawrow{flex-direction:column}.cvbox{height:auto;width:100%;max-width:none;max-height:55%;border-left:0;border-top:3px solid #000}.drawrow .editor{min-height:120px}
+ .lvbody[data-tab="0"] #colR,.lvbody[data-tab="1"] #colL{display:none}
+ .hlogo span,.hide-m{display:none}.arrow{width:46px;height:64px;font-size:26px}.banner{font-size:15px}
+}
+@media print{html,body{overflow:visible;height:auto;background:#fff}.hud,.noprint,.mapsvg{display:none!important}#app{overflow:visible}.screen,.certwrap{position:static}.cert{box-shadow:none;max-height:none}}
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="hlogo pix" onclick="renderTitle()">🐍<span> Python Приключение</span></div>
+  <div class="sp"></div>
+  <div class="hchip hearts" id="tHearts" title="Сърца"></div>
+  <div class="hchip" title="Ниво"><span id="tLv"></span><div class="lvbar"><i id="tLvBar"></i></div></div>
+  <div class="hchip" title="Монети">🪙 <span id="tCoins"></span></div>
+  <div class="hchip hide-m" title="Дни поред">🔥 <span id="tStreak"></span></div>
+  <button class="hbtn" title="Раница" onclick="openBag()">🎒</button>
+  <button class="hbtn" title="Карта" onclick="renderMap()">🗺️</button>
+  <button class="hbtn" title="Пясъчник" onclick="renderSandbox()">🧪</button>
+  <button class="hbtn" title="Настройки" onclick="openSettings()">⚙️</button>
+</header>
+<div id="app"></div>
+<canvas id="confetti"></canvas>
+<script id="core">
+/* ================= МИНИ PYTHON ИНТЕРПРЕТАТОР ================= */
+class PyErr extends Error{constructor(type,msg,line){super(msg);this.type=type;this.line=line;}}
+class PyFloat{constructor(v){this.v=v}}
+class Ctl{constructor(k,v){this.k=k;this.v=v}}
+const KW=new Set(['if','elif','else','while','for','in','def','return','break','continue','pass','and','or','not','True','False','None','is','import','from']);
+
+function tokenize(src){
+  const toks=[];const lines=src.replace(/\r\n?/g,'\n').replace(/\t/g,'    ').split('\n');
+  const indents=[0];const open=[];
+  for(let ln=0;ln<lines.length;ln++){
+    const line=lines[ln],L=ln+1;let i=0;
+    if(open.length===0){
+      while(i<line.length&&line[i]===' ')i++;
+      if(i>=line.length||line[i]==='#')continue;
+      const ind=i;
+      if(ind>indents[indents.length-1]){indents.push(ind);toks.push({t:'INDENT',line:L});}
+      else{while(ind<indents[indents.length-1]){indents.pop();toks.push({t:'DEDENT',line:L});}
+        if(ind!==indents[indents.length-1])throw new PyErr('IndentationError','отстъпът не съвпада с нито едно предишно ниво',L);}
+    }
+    while(i<line.length){
+      const c=line[i];
+      if(c===' '){i++;continue}
+      if(c==='#')break;
+      if('„“”‘’'.includes(c))throw new PyErr('SyntaxError','използвай прави кавички " или \' вместо „ “',L);
+      let isF=false;
+      if((c==='f'||c==='F')&&(line[i+1]==='"'||line[i+1]==="'")){isF=true;i++;}
+      const q=line[i];
+      if(q==='"'||q==="'"){
+        let s='';i++;
+        while(true){
+          if(i>=line.length)throw new PyErr('SyntaxError','текстът не е затворен с кавички',L);
+          const ch=line[i];
+          if(ch==='\\'){const n=line[i+1];const map={n:'\n',t:'\t','\\':'\\',"'":"'",'"':'"'};s+=(n in map)?map[n]:'\\'+(n||'');i+=2;continue}
+          if(ch===q){i++;break}
+          s+=ch;i++;
+        }
+        toks.push({t:isF?'FSTR':'STR',v:s,line:L});continue;
+      }
+      if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(line[i+1]||''))){
+        const m=line.slice(i).match(/^(\d*\.\d+|\d+\.?\d*)/)[0];i+=m.length;
+        toks.push({t:'NUM',v:m.includes('.')?new PyFloat(parseFloat(m)):parseInt(m,10),line:L});continue;
+      }
+      if(/[A-Za-z_Ѐ-ӿ]/.test(c)){
+        const m=line.slice(i).match(/^[A-Za-z_0-9Ѐ-ӿ]+/)[0];i+=m.length;
+        toks.push({t:KW.has(m)?'KW':'NAME',v:m,line:L});continue;
+      }
+      const three=line.substr(i,3),two=line.substr(i,2);let op=null;
+      if(['**=','//='].includes(three))op=three;
+      else if(['==','!=','<=','>=','+=','-=','*=','/=','%=','//','**'].includes(two))op=two;
+      else if('+-*/%<>=()[]{},:.'.includes(c))op=c;
+      if(!op)throw new PyErr('SyntaxError',`непознат символ '${c}'`,L);
+      if('([{'.includes(op))open.push(L);
+      if(')]}'.includes(op))open.pop();
+      toks.push({t:'OP',v:op,line:L});i+=op.length;
+    }
+    if(open.length===0&&toks.length&&toks[toks.length-1].t!=='NEWLINE')toks.push({t:'NEWLINE',line:L});
+  }
+  if(open.length)throw new PyErr('SyntaxError','има отворена скоба, която не е затворена',open[open.length-1]);
+  const last=lines.length;
+  while(indents.length>1){indents.pop();toks.push({t:'DEDENT',line:last});}
+  toks.push({t:'EOF',line:last});
+  return toks;
+}
+
+class Parser{
+  constructor(t){this.t=t;this.p=0}
+  peek(o=0){return this.t[Math.min(this.p+o,this.t.length-1)]}
+  next(){return this.t[this.p++]}
+  isOp(v){const t=this.peek();return t.t==='OP'&&t.v===v}
+  isKw(v){const t=this.peek();return t.t==='KW'&&t.v===v}
+  eatOp(v){if(this.isOp(v)){this.p++;return true}return false}
+  expectOp(v,msg){if(!this.eatOp(v))throw new PyErr('SyntaxError',msg||`очаква се '${v}'`,this.peek().line)}
+  program(){const b=[];while(this.peek().t!=='EOF'){
+    if(this.peek().t==='INDENT')throw new PyErr('IndentationError','неочакван отстъп – махни интервалите в началото на реда',this.peek().line);
+    if(this.peek().t==='DEDENT'){this.p++;continue}
+    b.push(this.stmt())}return b}
+  stmt(){
+    const t=this.peek();
+    if(t.t==='KW'){
+      if(t.v==='if')return this.ifStmt();
+      if(t.v==='while'){this.p++;const cond=this.expr();const body=this.block();return{k:'while',cond,body,line:t.line}}
+      if(t.v==='for'){this.p++;const n=this.next();
+        if(n.t!=='NAME')throw new PyErr('SyntaxError','след for трябва име на променлива',t.line);
+        if(!this.isKw('in'))throw new PyErr('SyntaxError',"липсва 'in' в цикъла for",t.line);
+        this.p++;const it=this.expr();const body=this.block();return{k:'for',v:n.v,it,body,line:t.line}}
+      if(t.v==='def'){this.p++;const n=this.next();
+        if(n.t!=='NAME')throw new PyErr('SyntaxError','след def трябва име на функцията',t.line);
+        this.expectOp('(',"след името на функцията трябва '('");const params=[];
+        while(!this.isOp(')')){const p=this.next();if(p.t!=='NAME')throw new PyErr('SyntaxError','параметрите трябва да са имена',t.line);params.push(p.v);if(!this.eatOp(','))break}
+        this.expectOp(')',"липсва ')'");const body=this.block();return{k:'def',name:n.v,params,body,line:t.line}}
+      if(t.v==='import'){this.p++;const mods=[];do{const n=this.next();if(n.t!=='NAME')throw new PyErr('SyntaxError','след import трябва име на модул',t.line);mods.push(n.v)}while(this.eatOp(','));this.endLine();return{k:'import',mods,line:t.line}}
+      if(t.v==='from'){this.p++;const m=this.next();if(m.t!=='NAME')throw new PyErr('SyntaxError','след from трябва име на модул',t.line);
+        if(!this.isKw('import'))throw new PyErr('SyntaxError',"липсва 'import' – пиши: from turtle import *",t.line);this.p++;let names;
+        if(this.eatOp('*'))names='*';else{names=[];do{const n=this.next();if(n.t!=='NAME')throw new PyErr('SyntaxError','след import трябва име',t.line);names.push(n.v)}while(this.eatOp(','))}
+        this.endLine();return{k:'from',mod:m.v,names,line:t.line}}
+      if(t.v==='elif'||t.v==='else')throw new PyErr('SyntaxError',`'${t.v}' без 'if' преди него (провери отстъпите)`,t.line);
+    }
+    const s=this.simple();this.endLine();return s;
+  }
+  endLine(){const t=this.peek();
+    if(t.t==='NEWLINE'){this.p++;return}
+    if(t.t==='EOF'||t.t==='DEDENT')return;
+    if(t.t==='OP'&&t.v===':')throw new PyErr('SyntaxError',"неочаквано ':' – двоеточие се слага след if, for, while, def",t.line);
+    const prev=this.t[this.p-1];
+    if(prev&&prev.t==='NAME'&&(t.t==='STR'||t.t==='NUM'||t.t==='FSTR'))throw new PyErr('SyntaxError',`липсват скоби – пиши ${prev.v}( ... )`,t.line);
+    throw new PyErr('SyntaxError',`неочаквано '${t.v??t.t}' – може би липсва запетая, скоба или знак`,t.line)}
+  block(){
+    if(this.isOp('='))throw new PyErr('SyntaxError','за сравнение се използва ==, а не =',this.peek().line);
+    if(!this.eatOp(':'))throw new PyErr('SyntaxError',"липсва ':' (двоеточие) в края на реда",this.peek().line);
+    if(this.peek().t==='NEWLINE'){this.p++;
+      if(this.peek().t!=='INDENT')throw new PyErr('IndentationError',"след ':' следващият ред трябва да е навътре (4 интервала)",this.peek().line);
+      this.p++;const b=[];while(this.peek().t!=='DEDENT'&&this.peek().t!=='EOF')b.push(this.stmt());
+      if(this.peek().t==='DEDENT')this.p++;return b}
+    const s=this.simple();this.endLine();return[s];
+  }
+  ifStmt(){const t=this.next();const br=[[this.expr(),this.block()]];let orelse=null;
+    while(this.isKw('elif')){this.p++;br.push([this.expr(),this.block()])}
+    if(this.isKw('else')){this.p++;orelse=this.block()}
+    return{k:'if',br,orelse,line:t.line}}
+  simple(){
+    const t=this.peek();
+    if(t.t==='KW'){
+      if(t.v==='pass'||t.v==='break'||t.v==='continue'){this.p++;return{k:t.v,line:t.line}}
+      if(t.v==='return'){this.p++;let e=null;const n=this.peek();if(!(n.t==='NEWLINE'||n.t==='EOF'||n.t==='DEDENT'))e=this.expr();return{k:'ret',e,line:t.line}}
+    }
+    const e=this.expr();const n=this.peek();
+    if(n.t==='OP'&&n.v==='='){this.p++;
+      if(!(e.k==='name'||e.k==='idx'))throw new PyErr('SyntaxError','отляво на = трябва да има име на променлива',t.line);
+      return{k:'assign',target:e,e:this.expr(),line:t.line}}
+    if(n.t==='OP'&&['+=','-=','*=','/=','//=','%=','**='].includes(n.v)){this.p++;
+      if(!(e.k==='name'||e.k==='idx'))throw new PyErr('SyntaxError',`отляво на ${n.v} трябва да има променлива`,t.line);
+      return{k:'aug',target:e,op:n.v.slice(0,-1),e:this.expr(),line:t.line}}
+    return{k:'expr',e,line:t.line};
+  }
+  expr(){return this.or()}
+  or(){let a=this.and();while(this.isKw('or')){const l=this.next().line;a={k:'or',a,b:this.and(),line:l}}return a}
+  and(){let a=this.not();while(this.isKw('and')){const l=this.next().line;a={k:'and',a,b:this.not(),line:l}}return a}
+  not(){if(this.isKw('not')){const l=this.next().line;return{k:'not',a:this.not(),line:l}}return this.cmp()}
+  cmp(){const line=this.peek().line;const a=this.add();const ops=[],rs=[];
+    while(true){const t=this.peek();let op=null;
+      if(t.t==='OP'&&['==','!=','<','>','<=','>='].includes(t.v)){op=t.v;this.p++}
+      else if(t.t==='KW'&&t.v==='in'){op='in';this.p++}
+      else if(t.t==='KW'&&t.v==='not'&&this.peek(1).t==='KW'&&this.peek(1).v==='in'){op='not in';this.p+=2}
+      else if(t.t==='KW'&&t.v==='is'){this.p++;if(this.isKw('not')){this.p++;op='is not'}else op='is'}
+      else break;
+      ops.push(op);rs.push(this.add())}
+    return ops.length?{k:'cmp',a,ops,rs,line}:a}
+  add(){let a=this.mul();while(this.isOp('+')||this.isOp('-')){const t=this.next();a={k:'bin',op:t.v,a,b:this.mul(),line:t.line}}return a}
+  mul(){let a=this.unary();while(['*','/','//','%'].some(o=>this.isOp(o))){const t=this.next();a={k:'bin',op:t.v,a,b:this.unary(),line:t.line}}return a}
+  unary(){if(this.isOp('-')||this.isOp('+')){const t=this.next();return{k:'un',op:t.v,a:this.unary(),line:t.line}}return this.pow()}
+  pow(){const a=this.post();if(this.isOp('**')){const t=this.next();return{k:'bin',op:'**',a,b:this.unary(),line:t.line}}return a}
+  post(){let e=this.atom();
+    while(true){
+      if(this.isOp('(')){const line=this.next().line;const args=[],kw={};
+        while(!this.isOp(')')){
+          if(this.peek().t==='NAME'&&this.peek(1).t==='OP'&&this.peek(1).v==='='){const n=this.next().v;this.p++;kw[n]=this.expr()}
+          else args.push(this.expr());
+          if(!this.eatOp(','))break}
+        this.expectOp(')',"липсва затваряща скоба ')'");e={k:'call',fn:e,args,kw,line}}
+      else if(this.isOp('[')){const line=this.next().line;let a=null,b=null,c=null,sl=false;
+        if(!this.isOp(':'))a=this.expr();
+        if(this.eatOp(':')){sl=true;if(!this.isOp(':')&&!this.isOp(']'))b=this.expr();if(this.eatOp(':')){if(!this.isOp(']'))c=this.expr()}}
+        this.expectOp(']',"липсва затваряща скоба ']'");
+        e=sl?{k:'slice',obj:e,a,b,c,line}:{k:'idx',obj:e,i:a,line}}
+      else if(this.isOp('.')){const line=this.next().line;const n=this.next();
+        if(n.t!=='NAME')throw new PyErr('SyntaxError','след точката трябва име на метод',line);
+        e={k:'attr',obj:e,name:n.v,line}}
+      else break}
+    return e}
+  atom(){const t=this.next();
+    if(t.t==='NUM')return{k:'const',v:t.v,line:t.line};
+    if(t.t==='STR'){let s=t.v;while(this.peek().t==='STR')s+=this.next().v;return{k:'const',v:s,line:t.line}}
+    if(t.t==='FSTR')return parseF(t.v,t.line);
+    if(t.t==='NAME')return{k:'name',id:t.v,line:t.line};
+    if(t.t==='KW'){if(t.v==='True')return{k:'const',v:true};if(t.v==='False')return{k:'const',v:false};if(t.v==='None')return{k:'const',v:null};
+      throw new PyErr('SyntaxError',`'${t.v}' не може да стои тук`,t.line)}
+    if(t.t==='OP'){
+      if(t.v==='('){const e=this.expr();if(this.isOp(','))throw new PyErr('SyntaxError','кортежи (a, b) не се поддържат в тази версия',t.line);this.expectOp(')',"липсва ')'");return e}
+      if(t.v==='['){const items=[];while(!this.isOp(']')){items.push(this.expr());if(!this.eatOp(','))break}
+        this.expectOp(']',"липсва ']' или запетая между елементите");return{k:'list',items,line:t.line}}
+      if(t.v==='{')throw new PyErr('SyntaxError','речниците {} не се поддържат в тази версия',t.line);
+    }
+    if(t.t==='NEWLINE'||t.t==='EOF')throw new PyErr('SyntaxError','редът свършва неочаквано – липсва нещо?',t.line);
+    throw new PyErr('SyntaxError',`неочаквано '${t.v??t.t}'`,t.line)}
+}
+function parseF(s,line){const parts=[];let i=0,lit='';
+  while(i<s.length){const c=s[i];
+    if(c==='{'&&s[i+1]==='{'){lit+='{';i+=2;continue}
+    if(c==='}'&&s[i+1]==='}'){lit+='}';i+=2;continue}
+    if(c==='{'){if(lit){parts.push(lit);lit=''}
+      let j=i+1,d=0,inner='',q=null,colon=-1;
+      while(j<s.length){const ch=s[j];
+        if(q){if(ch===q)q=null}
+        else if(ch==='"'||ch==="'")q=ch;
+        else if('([{'.includes(ch))d++;
+        else if(')]'.includes(ch))d--;
+        else if(ch==='}'){if(d===0)break;d--}
+        else if(ch===':'&&d===0&&colon<0)colon=inner.length;
+        inner+=ch;j++}
+      if(j>=s.length)throw new PyErr('SyntaxError','незатворена { във f-текста',line);
+      const ex=colon>=0?inner.slice(0,colon):inner,spec=colon>=0?inner.slice(colon+1):null;
+      let e;try{e=new Parser(tokenize(ex.trim())).expr()}catch(err){throw new PyErr('SyntaxError','грешка в израза вътре в {} на f-текста',line)}
+      parts.push({e,spec});i=j+1;continue}
+    lit+=c;i++}
+  if(lit)parts.push(lit);
+  return{k:'fstr',parts,line}}
+
+/* ---- стойности ---- */
+const isNum=x=>typeof x==='number'||x instanceof PyFloat||typeof x==='boolean';
+const num=x=>x instanceof PyFloat?x.v:(typeof x==='boolean'?+x:x);
+const mk=(v,f)=>f?new PyFloat(v):v;
+function typeName(v){if(v===null)return'NoneType';if(typeof v==='boolean')return'bool';if(typeof v==='number')return'int';if(v instanceof PyFloat)return'float';if(typeof v==='string')return'str';if(Array.isArray(v))return'list';if(v&&v.mod)return'module';return'function'}
+function fmtFloat(v){if(v===Infinity)return'inf';if(v===-Infinity)return'-inf';if(Number.isNaN(v))return'nan';if(Number.isInteger(v)&&Math.abs(v)<1e16)return v.toFixed(1);return String(v)}
+function pyStr(v){if(v===null)return'None';if(v===true)return'True';if(v===false)return'False';if(v instanceof PyFloat)return fmtFloat(v.v);
+  if(typeof v==='number'||typeof v==='string')return String(v);if(Array.isArray(v))return'['+v.map(pyRepr).join(', ')+']';
+  if(typeof v==='function')return`<built-in function ${v.pyname||''}>`;if(v&&v.fn)return`<function ${v.name}>`;if(v&&v.mod)return`<module '${v.name}'>`;return String(v)}
+function pyRepr(v){if(typeof v==='string'){if(v.includes("'")&&!v.includes('"'))return'"'+v+'"';return"'"+v.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n')+"'"}return pyStr(v)}
+function truthy(v){if(v===null||v===false)return false;if(isNum(v))return num(v)!==0;if(typeof v==='string'||Array.isArray(v))return v.length>0;return true}
+function pyEq(a,b){if(isNum(a)&&isNum(b))return num(a)===num(b);if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>pyEq(x,b[i]));return a===b}
+function pyLt(a,b,line){if(isNum(a)&&isNum(b))return num(a)<num(b);if(typeof a==='string'&&typeof b==='string')return a<b;
+  if(Array.isArray(a)&&Array.isArray(b)){for(let i=0;i<Math.min(a.length,b.length);i++){if(!pyEq(a[i],b[i]))return pyLt(a[i],b[i],line)}return a.length<b.length}
+  throw new PyErr('TypeError',`не може да се сравнява ${tn(a)} с ${tn(b)}`,line)}
+function tn(v){return{int:'число',float:'дробно число',str:'текст',list:'списък',bool:'True/False',NoneType:'None',function:'функция',module:'модул'}[typeName(v)]}
+function binop(op,a,b,line){
+  if(isNum(a)&&isNum(b)){const f=a instanceof PyFloat||b instanceof PyFloat;const x=num(a),y=num(b);
+    switch(op){case'+':return mk(x+y,f);case'-':return mk(x-y,f);case'*':return mk(x*y,f);
+      case'/':if(y===0)throw new PyErr('ZeroDivisionError','деление на нула – на нула не се дели!',line);return new PyFloat(x/y);
+      case'//':if(y===0)throw new PyErr('ZeroDivisionError','деление на нула – на нула не се дели!',line);return mk(Math.floor(x/y),f);
+      case'%':if(y===0)throw new PyErr('ZeroDivisionError','остатък при деление на нула',line);return mk(((x%y)+y)%y,f);
+      case'**':return mk(x**y,f||y<0)}}
+  if(op==='+'&&typeof a==='string'&&typeof b==='string')return a+b;
+  if(op==='+'&&Array.isArray(a)&&Array.isArray(b))return a.concat(b);
+  if(op==='*'){if(typeof a==='string'&&typeof b==='number')return b>0?a.repeat(b):'';if(typeof b==='string'&&typeof a==='number')return a>0?b.repeat(a):'';
+    if(Array.isArray(a)&&typeof b==='number'){let r=[];for(let i=0;i<b;i++)r=r.concat(a);return r}}
+  if(op==='+'&&((typeof a==='string'&&isNum(b))||(isNum(a)&&typeof b==='string')))
+    throw new PyErr('TypeError','не може да събереш текст и число. Използвай str(число) или запетая в print()',line);
+  throw new PyErr('TypeError',`операцията ${op} не работи между ${tn(a)} и ${tn(b)}`,line)}
+function iter(v,line){if(Array.isArray(v))return v.slice();if(typeof v==='string')return[...v];
+  throw new PyErr('TypeError',`${tn(v)} не може да се обхожда с for`,line)}
+function getItem(o,i,line){
+  if(!(Array.isArray(o)||typeof o==='string'))throw new PyErr('TypeError',`${tn(o)} няма елементи с индекс`,line);
+  if(typeof i!=='number')throw new PyErr('TypeError','индексът трябва да е цяло число',line);
+  const j=i<0?o.length+i:i;if(j<0||j>=o.length)throw new PyErr('IndexError',`индекс ${i} е извън границите (дължината е ${o.length})`,line);
+  return typeof o==='string'?[...o][j]:o[j]}
+function sliceOf(o,a,b,c,line){
+  if(!(Array.isArray(o)||typeof o==='string'))throw new PyErr('TypeError',`${tn(o)} не може да се реже`,line);
+  const arr=typeof o==='string'?[...o]:o,n=arr.length,step=c==null?1:c;
+  if(step===0)throw new PyErr('ValueError','стъпката не може да е 0',line);
+  const r=[];
+  if(step>0){const s=a==null?0:(a<0?Math.max(0,n+a):Math.min(a,n)),e=b==null?n:(b<0?Math.max(0,n+b):Math.min(b,n));for(let i=s;i<e;i+=step)r.push(arr[i])}
+  else{const s=a==null?n-1:(a<0?n+a:Math.min(a,n-1)),e=b==null?-1:(b<0?Math.max(-1,n+b):b);for(let i=s;i>e;i+=step)r.push(arr[i])}
+  return typeof o==='string'?r.join(''):r}
+function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return d[a.length][b.length]}
+function bankRound(x){const f=Math.floor(x),d=x-f;if(d>0.5)return f+1;if(d<0.5)return f;return f%2===0?f:f+1}
+
+function pyRun(src,out,inputFn,ctx){ctx=ctx||{ops:[]};
+  const G=Object.create(null);let steps=0,depth=0,loopDepth=0;const LIMIT=300000;
+  const B=Object.create(null);
+  const def=(name,fn)=>{fn.pyname=name;B[name]=fn};
+  def('print',(a,kw)=>{const sep=kw.sep!==undefined?pyStr(kw.sep):' ',end=kw.end!==undefined?pyStr(kw.end):'\n';out(a.map(pyStr).join(sep)+end);return null});
+  def('len',(a,kw,l)=>{const v=a[0];if(typeof v==='string')return[...v].length;if(Array.isArray(v))return v.length;throw new PyErr('TypeError',`${tn(v)} няма дължина`,l)});
+  def('range',(a,kw,l)=>{if(!a.length||a.length>3)throw new PyErr('TypeError','range() приема от 1 до 3 числа',l);
+    if(!a.every(x=>typeof x==='number'))throw new PyErr('TypeError','range() работи само с цели числа',l);
+    let[s,e,st]=a.length===1?[0,a[0],1]:[a[0],a[1],a[2]??1];if(st===0)throw new PyErr('ValueError','стъпката на range() не може да е 0',l);
+    const r=[];for(let i=s;st>0?i<e:i>e;i+=st){r.push(i);if(r.length>1e6)throw new PyErr('MemoryError','прекалено голям range()',l)}return r});
+  def('str',a=>a.length?pyStr(a[0]):'');
+  def('int',(a,kw,l)=>{const v=a[0];if(typeof v==='string'){const t=v.trim();if(!/^[+-]?\d+$/.test(t))throw new PyErr('ValueError',`"${v}" не може да се превърне в цяло число`,l);return parseInt(t,10)}
+    if(isNum(v))return Math.trunc(num(v));throw new PyErr('TypeError',`${tn(v)} не може да стане число`,l)});
+  def('float',(a,kw,l)=>{const v=a[0];if(typeof v==='string'){const t=v.trim();if(!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(t))throw new PyErr('ValueError',`"${v}" не може да се превърне в число`,l);return new PyFloat(parseFloat(t))}
+    if(isNum(v))return new PyFloat(num(v));throw new PyErr('TypeError',`${tn(v)} не може да стане число`,l)});
+  def('bool',a=>truthy(a[0]));
+  def('abs',(a,kw,l)=>{if(!isNum(a[0]))throw new PyErr('TypeError','abs() иска число',l);return mk(Math.abs(num(a[0])),a[0] instanceof PyFloat)});
+  const mm=(name,cmp)=>(a,kw,l)=>{const it=a.length===1?iter(a[0],l):a;if(!it.length)throw new PyErr('ValueError',`${name}() на празен списък`,l);let b=it[0];for(const x of it)if(cmp(x,b,l))b=x;return b};
+  def('max',mm('max',(x,b,l)=>pyLt(b,x,l)));def('min',mm('min',(x,b,l)=>pyLt(x,b,l)));
+  def('sum',(a,kw,l)=>{let s=0;for(const x of iter(a[0],l))s=binop('+',s,x,l);return s});
+  def('round',(a,kw,l)=>{const x=num(a[0]);if(a.length>1)return new PyFloat(Number(x.toFixed(a[1])));return bankRound(x)});
+  def('sorted',(a,kw,l)=>{const r=iter(a[0],l);r.sort((x,y)=>pyLt(x,y,l)?-1:pyLt(y,x,l)?1:0);if(kw.reverse&&truthy(kw.reverse))r.reverse();return r});
+  def('list',(a,kw,l)=>a.length?iter(a[0],l):[]);
+  def('type',a=>`<class '${typeName(a[0])}'>`);
+  def('input',a=>{const p=a.length?pyStr(a[0]):'';out(p);let r='';try{r=(inputFn?inputFn(p):'')??''}catch(e){r=''}out(r+'\n');return String(r)});
+
+  /* ---- turtle ---- */
+  const T={x:0,y:0,h:0,pen:true,pc:'#1d1b2e',fc:'#1d1b2e',w:2,filling:false,fp:null};const ops=ctx.ops;
+  const nm=(v,f,l)=>{if(!isNum(v))throw new PyErr('TypeError',`${f}() иска число`,l);return num(v)};
+  const pushOp=(o,l)=>{if(ops.length>40000)throw new PyErr('DrawError','прекалено много рисуване – може би безкраен цикъл?',l);ops.push(o)};
+  function moveTo(nx,ny,l){pushOp({t:T.pen?'line':'move',x1:T.x,y1:T.y,x2:nx,y2:ny,c:T.pc,w:T.w,h:T.h},l);T.x=nx;T.y=ny;if(T.filling)T.fp.push([nx,ny]);tick(l)}
+  const fwd=(d,l)=>{const r=T.h*Math.PI/180;moveTo(T.x+d*Math.cos(r),T.y+d*Math.sin(r),l)};
+  const turn=(a)=>{T.h=((T.h+a)%360+360)%360;ctx.end={x:T.x,y:T.y,h:T.h}};
+  function col(c,l){if(typeof c!=='string')throw new PyErr('TypeError','цветът се пише в кавички, например "red"',l);c=c.trim();
+    if(typeof CSS!=='undefined'&&CSS.supports&&!CSS.supports('color',c))throw new PyErr('ValueError',`непознат цвят "${c}" – използвай английски имена: "red", "blue", "gold", "green"…`,l);return c}
+  const TF={};const tf=(names,fn)=>names.split(' ').forEach(n=>{const f=(a,kw,l)=>{const r=fn(a,kw,l);ctx.end={x:T.x,y:T.y,h:T.h};return r===undefined?null:r};f.pyname=n;TF[n]=f});
+  tf('forward fd',(a,k,l)=>fwd(nm(a[0],'forward',l),l));
+  tf('backward back bk',(a,k,l)=>fwd(-nm(a[0],'backward',l),l));
+  tf('left lt',(a,k,l)=>turn(nm(a[0],'left',l)));
+  tf('right rt',(a,k,l)=>turn(-nm(a[0],'right',l)));
+  tf('penup pu up',()=>{T.pen=false});tf('pendown pd down',()=>{T.pen=true});
+  tf('goto setpos setposition',(a,k,l)=>moveTo(nm(a[0],'goto',l),nm(a[1],'goto',l),l));
+  tf('setx',(a,k,l)=>moveTo(nm(a[0],'setx',l),T.y,l));tf('sety',(a,k,l)=>moveTo(T.x,nm(a[0],'sety',l),l));
+  tf('setheading seth',(a,k,l)=>{T.h=nm(a[0],'setheading',l)});
+  tf('home',(a,k,l)=>{moveTo(0,0,l);T.h=0});
+  tf('circle',(a,k,l)=>{const r=nm(a[0],'circle',l);const ext=a[1]!==undefined?nm(a[1],'circle',l):(k.extent!==undefined?num(k.extent):360);
+    let n=a[2]!==undefined?num(a[2]):(k.steps!==undefined?num(k.steps):1+Math.floor(Math.min(11+Math.abs(r)/6,59)*Math.abs(ext)/360));
+    let w=ext/n,w2=w/2,len=2*r*Math.sin(w2*Math.PI/180);if(r<0){len=-len;w=-w;w2=-w2}
+    turn(w2);for(let i=0;i<n;i++){fwd(len,l);turn(w)}turn(-w2)});
+  tf('dot',(a,k,l)=>{const sz=a[0]!==undefined&&a[0]!==null&&isNum(a[0])?num(a[0]):Math.max(T.w+4,T.w*2);const c=typeof a[0]==='string'?col(a[0],l):a[1]!==undefined?col(a[1],l):T.pc;pushOp({t:'dot',x:T.x,y:T.y,r:sz/2,c},l)});
+  tf('color',(a,k,l)=>{if(!a.length)return T.pc;if(a.length===1){T.pc=T.fc=col(a[0],l)}else{T.pc=col(a[0],l);T.fc=col(a[1],l)}});
+  tf('pencolor',(a,k,l)=>{if(!a.length)return T.pc;T.pc=col(a[0],l)});tf('fillcolor',(a,k,l)=>{if(!a.length)return T.fc;T.fc=col(a[0],l)});
+  tf('pensize width',(a,k,l)=>{if(!a.length)return T.w;T.w=nm(a[0],'pensize',l)});
+  tf('begin_fill',()=>{T.filling=true;T.fp=[[T.x,T.y]]});
+  tf('end_fill',(a,k,l)=>{if(T.filling&&T.fp.length>2)pushOp({t:'fill',pts:T.fp,c:T.fc},l);T.filling=false});
+  tf('write',(a,k,l)=>pushOp({t:'text',x:T.x,y:T.y,s:pyStr(a[0]),c:T.pc},l));
+  tf('bgcolor',(a,k,l)=>{ctx.bg=col(a[0],l)});
+  tf('clear reset',()=>{ops.length=0});
+  tf('speed hideturtle ht showturtle st shape done mainloop exitonclick tracer',()=>{});
+  tf('xcor',()=>new PyFloat(T.x));tf('ycor',()=>new PyFloat(T.y));tf('heading',()=>new PyFloat(T.h));
+  const MODS={turtle:{mod:true,name:'turtle',fns:TF},
+    random:{mod:true,name:'random',fns:{}},math:{mod:true,name:'math',fns:{pi:new PyFloat(Math.PI)}}};
+  const rf=(m,n,fn)=>{fn.pyname=n;MODS[m].fns[n]=fn};
+  rf('random','randint',(a,k,l)=>{const x=nm(a[0],'randint',l),y=nm(a[1],'randint',l);return x+Math.floor(Math.random()*(y-x+1))});
+  rf('random','choice',(a,k,l)=>{const it=iter(a[0],l);if(!it.length)throw new PyErr('IndexError','choice() от празен списък',l);return it[Math.floor(Math.random()*it.length)]});
+  rf('random','random',()=>new PyFloat(Math.random()));
+  rf('random','shuffle',(a,k,l)=>{const o=a[0];for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return null});
+  rf('math','sqrt',(a,k,l)=>new PyFloat(Math.sqrt(nm(a[0],'sqrt',l))));rf('math','floor',(a,k,l)=>Math.floor(nm(a[0],'floor',l)));rf('math','ceil',(a,k,l)=>Math.ceil(nm(a[0],'ceil',l)));
+  function getMod(n,l){if(!MODS[n])throw new PyErr('ModuleNotFoundError',`модулът '${n}' го няма в тази игра (има turtle, random, math)`,l);return MODS[n]}
+
+  function method(o,name,line){
+    if(o&&o.mod){if(name in o.fns)return o.fns[name];throw new PyErr('AttributeError',`модулът ${o.name} няма '${name}'`+(o.name==='turtle'?' – в тази игра пиши: from turtle import * и после forward(100)':''),line)}
+    const M=(fn)=>{fn.pyname=name;return fn};
+    if(typeof o==='string'){
+      const S={upper:()=>o.toUpperCase(),lower:()=>o.toLowerCase(),
+        title:()=>o.toLowerCase().replace(/(^|[^A-Za-zЀ-ӿ])([A-Za-zЀ-ӿ])/g,(m,p,c)=>p+c.toUpperCase()),
+        capitalize:()=>o.charAt(0).toUpperCase()+o.slice(1).toLowerCase(),
+        strip:()=>o.trim(),lstrip:()=>o.replace(/^\s+/,''),rstrip:()=>o.replace(/\s+$/,''),
+        split:(a)=>a.length&&a[0]!==null?o.split(a[0]):o.split(/\s+/).filter(Boolean),
+        replace:(a)=>o.split(a[0]).join(a[1]),count:(a)=>a[0]===''?o.length+1:o.split(a[0]).length-1,
+        startswith:(a)=>o.startsWith(a[0]),endswith:(a)=>o.endsWith(a[0]),find:(a)=>o.indexOf(a[0]),
+        isdigit:()=>/^\d+$/.test(o),isalpha:()=>/^[A-Za-zЀ-ӿ]+$/.test(o),
+        join:(a,kw,l)=>{const it=iter(a[0],l);if(!it.every(x=>typeof x==='string'))throw new PyErr('TypeError','join() работи само със списък от текстове',l);return it.join(o)}};
+      if(S[name])return M(S[name]);
+    }
+    if(Array.isArray(o)){
+      const Lm={append:(a)=>{o.push(a[0]);return null},extend:(a,kw,l)=>{o.push(...iter(a[0],l));return null},
+        insert:(a)=>{let i=a[0];if(i<0)i=Math.max(0,o.length+i);o.splice(i,0,a[1]);return null},
+        pop:(a,kw,l)=>{if(!o.length)throw new PyErr('IndexError','pop() от празен списък',l);if(!a.length)return o.pop();let i=a[0]<0?o.length+a[0]:a[0];if(i<0||i>=o.length)throw new PyErr('IndexError','индексът е извън списъка',l);return o.splice(i,1)[0]},
+        remove:(a,kw,l)=>{const i=o.findIndex(x=>pyEq(x,a[0]));if(i<0)throw new PyErr('ValueError',`${pyRepr(a[0])} го няма в списъка`,l);o.splice(i,1);return null},
+        index:(a,kw,l)=>{const i=o.findIndex(x=>pyEq(x,a[0]));if(i<0)throw new PyErr('ValueError',`${pyRepr(a[0])} го няма в списъка`,l);return i},
+        count:(a)=>o.filter(x=>pyEq(x,a[0])).length,
+        sort:(a,kw,l)=>{o.sort((x,y)=>pyLt(x,y,l)?-1:pyLt(y,x,l)?1:0);if(kw.reverse&&truthy(kw.reverse))o.reverse();return null},
+        reverse:()=>{o.reverse();return null},copy:()=>o.slice(),clear:()=>{o.length=0;return null}};
+      if(Lm[name])return M(Lm[name]);
+    }
+    throw new PyErr('AttributeError',`${tn(o)} няма метод .${name}()`,line)}
+
+  function lookup(id,env,line){
+    if(env&&id in env)return env[id];if(id in G)return G[id];if(id in B)return B[id];
+    const known=[...Object.keys(B),...Object.keys(G),...(env?Object.keys(env):[]),'if','for','while','def','return','else','elif'];
+    let best=null,bd=3;for(const k of known){const d=lev(id,k);if(d<bd&&d<=2&&k.length>2){bd=d;best=k}}
+    if(id in TF)throw new PyErr('NameError',`'${id}' е команда на костенурката. Първо напиши най-отгоре: from turtle import *`,line);
+    throw new PyErr('NameError',`името '${id}' не е дефинирано`+(best?`. Може би искаше да напишеш '${best}'?`:'. Провери правописа или дали си създал(а) променливата преди този ред.'),line)}
+  function setVar(id,v,env){(env||G)[id]=v}
+  function ev(n,env){
+    switch(n.k){
+      case'const':return n.v;
+      case'name':return lookup(n.id,env,n.line);
+      case'list':return n.items.map(x=>ev(x,env));
+      case'fstr':return n.parts.map(p=>{if(typeof p==='string')return p;const v=ev(p.e,env);
+        if(p.spec){const m=p.spec.match(/^\.(\d+)f$/);if(m&&isNum(v))return num(v).toFixed(+m[1]);}return pyStr(v)}).join('');
+      case'bin':return binop(n.op,ev(n.a,env),ev(n.b,env),n.line);
+      case'un':{const v=ev(n.a,env);if(!isNum(v))throw new PyErr('TypeError',`не може '${n.op}' пред ${tn(v)}`,n.line);return n.op==='-'?mk(-num(v),v instanceof PyFloat):v}
+      case'not':return!truthy(ev(n.a,env));
+      case'and':{const a=ev(n.a,env);return truthy(a)?ev(n.b,env):a}
+      case'or':{const a=ev(n.a,env);return truthy(a)?a:ev(n.b,env)}
+      case'cmp':{let a=ev(n.a,env);for(let i=0;i<n.ops.length;i++){const b=ev(n.rs[i],env),op=n.ops[i];let r;
+          switch(op){case'==':r=pyEq(a,b);break;case'!=':r=!pyEq(a,b);break;case'<':r=pyLt(a,b,n.line);break;case'>':r=pyLt(b,a,n.line);break;
+            case'<=':r=!pyLt(b,a,n.line);break;case'>=':r=!pyLt(a,b,n.line);break;
+            case'in':case'not in':{if(typeof b==='string'){if(typeof a!=='string')throw new PyErr('TypeError','в текст може да се търси само текст',n.line);r=b.includes(a)}
+              else if(Array.isArray(b))r=b.some(x=>pyEq(x,a));else throw new PyErr('TypeError',`не може да се търси в ${tn(b)}`,n.line);if(op==='not in')r=!r;break}
+            case'is':r=a===b;break;case'is not':r=a!==b;break}
+          if(!r)return false;a=b}return true}
+      case'idx':return getItem(ev(n.obj,env),ev(n.i,env),n.line);
+      case'slice':{const o=ev(n.obj,env);return sliceOf(o,n.a?ev(n.a,env):null,n.b?ev(n.b,env):null,n.c?ev(n.c,env):null,n.line)}
+      case'attr':return method(ev(n.obj,env),n.name,n.line);
+      case'call':{const f=ev(n.fn,env);const args=n.args.map(x=>ev(x,env));const kw={};for(const k in n.kw)kw[k]=ev(n.kw[k],env);
+        if(typeof f==='function')return f(args,kw,n.line);
+        if(f&&f.fn)return callUser(f,args,n.line);
+        throw new PyErr('TypeError',`${tn(f)} не е функция и не може да се извика с ()`,n.line)}
+    }
+    throw new PyErr('Error','непознат израз',n.line)}
+  function callUser(f,args,line){
+    if(args.length!==f.params.length)throw new PyErr('TypeError',`функцията ${f.name}() очаква ${f.params.length} аргумент(а), а получи ${args.length}`,line);
+    if(++depth>400)throw new PyErr('RecursionError','твърде дълбока рекурсия – функцията вика себе си безкрайно',line);
+    const loc=Object.create(null);f.params.forEach((p,i)=>loc[p]=args[i]);const saved=loopDepth;loopDepth=0;
+    try{execBlock(f.body,loc)}catch(c){if(c instanceof Ctl&&c.k==='return'){return c.v}throw c}
+    finally{depth--;loopDepth=saved}
+    return null}
+  function assign(t,v,env){
+    if(t.k==='name')return setVar(t.id,v,env);
+    const o=ev(t.obj,env),i=ev(t.i,env);
+    if(typeof o==='string')throw new PyErr('TypeError','текстът не може да се променя буква по буква',t.line);
+    if(!Array.isArray(o))throw new PyErr('TypeError',`${tn(o)} не поддържа присвояване с []`,t.line);
+    if(typeof i!=='number')throw new PyErr('TypeError','индексът трябва да е цяло число',t.line);
+    const j=i<0?o.length+i:i;if(j<0||j>=o.length)throw new PyErr('IndexError',`индекс ${i} е извън списъка`,t.line);o[j]=v}
+  function tick(line){if(++steps>LIMIT)throw new PyErr('TimeoutError','програмата работи твърде дълго – може би има безкраен цикъл?',line)}
+  function execBlock(b,env){for(const s of b)exec(s,env)}
+  function exec(s,env){
+    tick(s.line);
+    switch(s.k){
+      case'expr':ev(s.e,env);return;
+      case'assign':assign(s.target,ev(s.e,env),env);return;
+      case'aug':assign(s.target,binop(s.op,ev(s.target,env),ev(s.e,env),s.line),env);return;
+      case'pass':return;
+      case'break':case'continue':if(!loopDepth)throw new PyErr('SyntaxError',`'${s.k}' може да се използва само в цикъл`,s.line);throw new Ctl(s.k);
+      case'ret':if(!depth)throw new PyErr('SyntaxError',"'return' може да се използва само във функция",s.line);throw new Ctl('return',s.e?ev(s.e,env):null);
+      case'import':for(const m of s.mods)setVar(m,getMod(m,s.line),env);return;
+      case'from':{const M=getMod(s.mod,s.line);const names=s.names==='*'?Object.keys(M.fns):s.names;for(const n of names){if(!(n in M.fns))throw new PyErr('ImportError',`в модула ${s.mod} няма '${n}'`,s.line);setVar(n,M.fns[n],env)}return}
+      case'def':setVar(s.name,{fn:true,name:s.name,params:s.params,body:s.body},env);return;
+      case'if':for(const[c,b]of s.br){if(truthy(ev(c,env))){execBlock(b,env);return}}if(s.orelse)execBlock(s.orelse,env);return;
+      case'while':loopDepth++;try{while(truthy(ev(s.cond,env))){tick(s.line);try{execBlock(s.body,env)}catch(c){if(c instanceof Ctl){if(c.k==='break')break;if(c.k==='continue')continue}throw c}}}finally{loopDepth--}return;
+      case'for':{const it=iter(ev(s.it,env),s.line);loopDepth++;try{for(const x of it){setVar(s.v,x,env);try{execBlock(s.body,env)}catch(c){if(c instanceof Ctl){if(c.k==='break')break;if(c.k==='continue')continue}throw c}}}finally{loopDepth--}return}
+    }}
+  const prog=new Parser(tokenize(src)).program();
+  execBlock(prog,null);
+}
+function runCode(code,inputFn){
+  let out='',err=null;const ctx={ops:[],bg:null,end:{x:0,y:0,h:0}};
+  try{pyRun(code,s=>{out+=s;if(out.length>50000)throw new PyErr('OutputError','твърде много отпечатан текст – може би безкраен цикъл?',0)},inputFn,ctx)}
+  catch(e){err=e instanceof PyErr?e:new PyErr('Error',String(e&&e.message||e),0)}
+  return{out,err,ops:ctx.ops,bg:ctx.bg,end:ctx.end}}
+function raster(ops){const s=new Set();for(const o of ops){
+  if(o.t==='line'){const L=Math.hypot(o.x2-o.x1,o.y2-o.y1),n=Math.max(1,Math.ceil(L/2));for(let k=0;k<=n;k++){const px=o.x1+(o.x2-o.x1)*k/n,py=o.y1+(o.y2-o.y1)*k/n;s.add(Math.floor((px+400)/6)+','+Math.floor((py+400)/6))}}
+  else if(o.t==='dot')s.add(Math.floor((o.x+400)/6)+','+Math.floor((o.y+400)/6))}return s}
+function covers(A,B){if(!A.size)return 0;let c=0;for(const k of A){const[i,j]=k.split(',').map(Number);let ok=false;
+  for(let di=-1;di<=1&&!ok;di++)for(let dj=-1;dj<=1;dj++)if(B.has((i+di)+','+(j+dj))){ok=true;break}if(ok)c++}return c/A.size}
+
+/* ================= МИСИИТЕ ================= */
+const norm=s=>s.replace(/\r/g,'').split('\n').map(l=>l.replace(/\s+$/,'')).join('\n').replace(/\n+$/,'');
+const noComments=c=>c.replace(/#.*$/gm,'');
+function diffMsg(out,exp){
+  const a=norm(out).split('\n'),b=norm(exp).split('\n');
+  for(let i=0;i<Math.max(a.length,b.length);i++){
+    if(a[i]!==b[i]){
+      if(a[i]===undefined)return`Липсва ред ${i+1}: очаквах „${b[i]}“.`;
+      if(b[i]===undefined)return`Има излишен ред ${i+1}: „${a[i]}“.`;
+      return`Ред ${i+1}: очаквах „${b[i]}“, а получих „${a[i]}“. Всяка буква, интервал и знак са важни!`}}
+  return'Резултатът не съвпада с очаквания.'}
+function expectOut(exp,opts={}){return(out,code)=>{
+  const c=noComments(code);
+  for(const[re,msg]of opts.must||[])if(!re.test(c))return msg;
+  for(const[re,msg]of opts.not||[])if(re.test(c))return msg;
+  if(norm(out)!==norm(exp))return diffMsg(out,exp);
+  return null}}
+function rerun(code,re,repl,exp,msg){
+  if(!re.test(code))return'Не намирам реда, който трябва да остане в кода: '+msg.split('|')[0];
+  const r=runCode(code.replace(re,repl));
+  if(r.err||norm(r.out)!==norm(exp))return'Проверих с други стойности: '+msg.split('|')[1];
+  return null}
+
+
+function drawCheck(opts={}){return(out,code,res,q)=>{
+  const c=noComments(code);
+  for(const[re,msg]of opts.must||[])if(!re.test(c))return msg;
+  for(const[re,msg]of opts.not||[])if(re.test(c))return msg;
+  const ops=res.ops||[];
+  if(!ops.some(o=>o.t==='line'))return'Костенурката не нарисува нищо. Провери дали има forward() и дали писалката е спусната (pendown).';
+  const tgt=q._t||(q._t=runCode(q.sol).ops);
+  const A=raster(ops),B=raster(tgt),p=covers(A,B),r=covers(B,A);
+  if(r<0.93)return'Още не си покрил(а) целия призрачен контур – сравни рисунката с лилавата следа.';
+  if(p<0.93)return'Има линии извън призрачния контур. Провери дължините и ъглите.';
+  const used=new Set(ops.filter(o=>o.t==='line').map(o=>o.c.toLowerCase()));
+  for(const cl of opts.colors||[])if(!used.has(cl))return`Нарисувай линиите с цвят "${cl}".`;
+  if(opts.minColors&&used.size<opts.minColors)return`Използвай поне ${opts.minColors} различни цвята.`;
+  if(opts.fill&&!ops.some(o=>o.t==='fill'&&o.c.toLowerCase()===opts.fill))return`Запълни фигурата с цвят "${opts.fill}" – fillcolor(), begin_fill() и end_fill().`;
+  return null}}
+const DRAW_START='from turtle import *\n';
+
+const WORLDS=[
+  {id:1,name:'Първи стъпки',place:'Зелената поляна',icon:'🌱'},
+  {id:2,name:'Условия и списъци',place:'Сините планини',icon:'⛰️'},
+  {id:3,name:'Цикли и текст',place:'Летящият замък',icon:'🏰'},
+  {id:4,name:'Рисуване с код',place:'Кулата на рисунките',icon:'🎨'},
+  {id:5,name:'Функции',place:'Тронната зала',icon:'👑'},
+  {id:6,name:'Финал',place:'Залата на славата',icon:'📜'}];
+
+const QUESTS=[
+/* ================= СВЯТ 1: ЗЕЛЕНАТА ПОЛЯНА ================= */
+{id:'w1m1',w:1,type:'code',xp:40,title:'Вълшебната порта',
+ story:'{H}, събуди се! Аз съм Мъдрият Пиксел, пазителят на Зелената поляна. Пред теб е Вълшебната порта. Тя се отваря само когато някой извика паролата на езика на компютрите – Python. Да опитаме!',
+ theory:'<p><b>print()</b> е заклинанието, с което компютърът „казва“ нещо на екрана. Текстът се пише <b>в кавички</b>.</p><pre class="ex">print("Здравей, Пиксел!")\nprint("Готов съм за път.")</pre>',
+ task:'Извикай паролата на портата. Отпечатай точно: <b>Отвори се, порта!</b>',exp:'Отвори се, порта!',
+ starter:'# Напиши заклинанието под този ред 👇\n',
+ hint:'Напиши print, после кръгли скоби, а вътре – паролата в кавички: print("...")',
+ sol:'print("Отвори се, порта!")',
+ check:expectOut('Отвори се, порта!',{must:[[/print\s*\(/,'Използвай заклинанието print()']]})},
+{id:'w1m2',w:1,type:'code',xp:40,title:'Бойният вик',
+ story:'Портата скърца и се отваря. Зад нея в храстите хърка нещо голямо… Мъдрият Пиксел шепне: „Всеки истински герой има боен вик от три реда. Извикай го – нека горските създания знаят, че идваш!“',
+ theory:'<p>Всеки <b>print()</b> отпечатва нов ред:</p><pre class="ex">print("Ред 1")\nprint("Ред 2")</pre>',
+ task:'Отпечатай бойния вик на три отделни реда.',exp:'Аз съм герой!\nНе се страхувам!\nНапред!',
+ starter:'# три реда – три print-а\n',
+ hint:'print("Аз съм герой!")\nprint("Не се страхувам!")\nprint("Напред!")',
+ sol:'print("Аз съм герой!")\nprint("Не се страхувам!")\nprint("Напред!")',
+ check:expectOut('Аз съм герой!\nНе се страхувам!\nНапред!')},
+{id:'w1m3',w:1,type:'code',xp:50,title:'Раницата на героя',
+ story:'Преди път Мъдрият Пиксел ти подава раница. „Всеки герой пази важните неща в джобове“, казва той. „В Python тези джобове се наричат променливи. Запиши името и силата си!“',
+ theory:'<p>Променливата има <b>име</b> и <b>стойност</b>. Знакът <code>=</code> означава „сложи в джоба“.</p><pre class="ex">ime = "Ада"\nzlato = 12\nprint("Магьосницата", ime, "има", zlato, "злато")</pre><p>Текстът е в кавички, а числата – <b>без</b>. Запетаите в print() слагат интервал между частите.</p>',
+ task:'Смени името на героя с твоето. Създай променлива <code>sila</code> със силата на героя (число). Отпечатай: <b>Героят … има сила …</b>',
+ example:'Героят Пиксел има сила 10',
+ starter:'geroi = "Пиксел"   # смени с името на своя герой\n# създай променлива sila тук\n\nprint("Героят", geroi, "тръгва на път!")\n',
+ hint:'Ред за силата: sila = 10. После поправи print(): print("Героят", geroi, "има сила", sila)',
+ sol:'geroi = "Пиксел"\nsila = 10\nprint("Героят", geroi, "има сила", sila)',
+ check:(out,code)=>{const c=noComments(code);
+   if(!/sila\s*=\s*\d+/.test(c))return'Създай променлива sila с число, например: sila = 10';
+   if(!/print\s*\(.*sila/.test(c))return'Използвай променливата sila вътре в print()';
+   if(!/^Героят .+ има сила \d+$/.test(norm(out)))return'Изречението трябва да е: Героят ИМЕ има сила ЧИСЛО';
+   return null}},
+{id:'w1m4',w:1,type:'code',xp:50,title:'Сандъците с монети',
+ story:'На края на поляната има 3 стари сандъка. В раницата ти вече има 245 монети, а във всеки сандък има още по 50. Колко монети ще имаш? Нека Python смята вместо теб!',
+ theory:'<p>Python е вълшебен калкулатор:</p><pre class="ex">print(10 + 3)   # 13 събиране\nprint(10 - 3)   # 7  изваждане\nprint(10 * 3)   # 30 умножение\nprint(10 / 4)   # 2.5 деление</pre><p>Може да смяташ и с променливи: <code>obshto = zlato + nagrada</code></p>',
+ task:'Изчисли колко монети има героят след сандъците и ги отпечатай. Не пиши отговора наготово!',exp:'395',
+ starter:'moneti = 245\nsanduci = 3\nv_sanduk = 50\n# изчисли общо и го отпечатай\n',
+ hint:'Първо умножи сандъците по монетите във всеки, после добави към moneti: obshto = moneti + sanduci * v_sanduk',
+ sol:'moneti = 245\nsanduci = 3\nv_sanduk = 50\nobshto = moneti + sanduci * v_sanduk\nprint(obshto)',
+ check:expectOut('395',{must:[[/\*/,'Използвай умножение със знака *']],not:[[/395/,'Не пиши отговора наготово – нека Python го изчисли! 😉']]})},
+{id:'w1m5',w:1,type:'code',xp:50,title:'Ябълковото дърво',item:['🍎','Вълшебни ябълки'],
+ story:'Пътят през бодливите храсти те изтощи – животът ти падна на 55. Наблизо расте ябълково дърво! Мъдрият Пиксел казва: „Всяка ябълка връща 15 точки живот. Изяж три!“',
+ theory:'<p>Променливата може да се <b>променя</b>. Тези два реда правят едно и също:</p><pre class="ex">zhivot = zhivot + 15\nzhivot += 15</pre><p><code>+=</code> означава „добави към това, което вече имаш“.</p>',
+ task:'Героят изяжда <b>3 ябълки</b>. Увеличи <code>zhivot</code> с <code>+=</code> и отпечатай живота.',exp:'Живот: 100',
+ starter:'zhivot = 55\nyabalka = 15\n# героят изяжда 3 ябълки\n\nprint("Живот:", zhivot)\n',
+ hint:'Може три пъти: zhivot += yabalka\nили наведнъж: zhivot += 3 * yabalka',
+ sol:'zhivot = 55\nyabalka = 15\nzhivot += 3 * yabalka\nprint("Живот:", zhivot)',
+ check:(out,code)=>expectOut('Живот: 100',{must:[[/\+=/,'Използвай +=']],not:[[/100/,'Не пиши 100 наготово 😉']]})(out,code)
+   ||rerun(code,/zhivot\s*=\s*\d+/,'zhivot = 40','Живот: 85','zhivot = …|ако животът е 40, след 3 ябълки трябва да е 85')},
+{id:'w1m6',w:1,type:'quiz',xp:30,title:'Делбата на монетите',
+ story:'Край потока те чака Мъдрият Пиксел с друг пътешественик. „Двамата намерихте 7 монети и ги делите по равно. Познай какво ще отпечата програмата ми!“',
+ theory:'<p><b>//</b> – цяло деление (по колко получава всеки).<br><b>%</b> – остатък (колко остава неразделено).</p><pre class="ex">print(17 // 5)   # 3\nprint(17 % 5)    # 2</pre>',
+ code:'moneti = 7\ngeroi = 2\nprint(moneti // geroi, moneti % geroi)',options:['3 1','3.5 1','3 2','4 1'],answer:0,
+ explain:'Всеки получава 7 // 2 = 3 монети, а 7 % 2 = 1 монета остава.',hint:'Ако двама си разделят 7 монети по равно – по колко получава всеки и колко остават?'},
+{id:'w1m7',w:1,type:'code',xp:50,title:'Слузестото чудовище',
+ story:'Плюш! От потока изпълзява Слузестото чудовище с 40 точки живот! Мечът ти нанася по 12 щета на удар. Колко живот ще му остане след 3 удара?',
+ theory:'<p>При битка животът на чудовището <b>намалява</b>:</p><pre class="ex">vrag = 50\nvrag -= 8        # един удар\nvrag -= 3 * 8    # още три удара</pre>',
+ task:'Слузът получава <b>3 удара</b>. Намали живота му и отпечатай колко му остава.',exp:'Слузът има 4 живот',
+ starter:'slaz = 40\nudar = 12\n# нанеси 3 удара\n\nprint("Слузът има", slaz, "живот")\n',
+ hint:'slaz -= 3 * udar',
+ sol:'slaz = 40\nudar = 12\nslaz -= 3 * udar\nprint("Слузът има", slaz, "живот")',
+ check:(out,code)=>expectOut('Слузът има 4 живот')(out,code)
+   ||rerun(code,/udar\s*=\s*\d+/,'udar = 10','Слузът има 10 живот','udar = …|при udar = 10 на слуза трябва да остане 10 живот')},
+{id:'w1m8',w:1,type:'code',xp:50,title:'Ковачницата',item:['⚔️','Железен меч'],
+ story:'В селото зад потока има ковачница. Ковачът Чук продава железен меч за 120 монети и щит за 80. Купи и двете! Колко монети ще ти останат от 395-те?',
+ theory:'<p>Купуването е изваждане:</p><pre class="ex">zlato = 50\nzlato -= 20     # купи отвара\nprint("Остават", zlato)</pre>',
+ task:'Купи меча и щита. Отпечатай колко монети остават.',exp:'Остават ти 195 монети',
+ starter:'moneti = 395\nmech = 120\nshtit = 80\n# купи меча и щита\n\nprint("Остават ти", moneti, "монети")\n',
+ hint:'moneti -= mech\nmoneti -= shtit',
+ sol:'moneti = 395\nmech = 120\nshtit = 80\nmoneti -= mech + shtit\nprint("Остават ти", moneti, "монети")',
+ check:(out,code)=>expectOut('Остават ти 195 монети',{not:[[/195/,'Не пиши отговора наготово 😉']]})(out,code)
+   ||rerun(code,/moneti\s*=\s*\d+/,'moneti = 300','Остават ти 100 монети','moneti = …|ако имаш 300 монети, трябва да ти останат 100')},
+{id:'w1m9',w:1,type:'code',xp:50,title:'Бъг-гоблинът в надписа',
+ story:'Ковачът Чук гравира име на новия ти меч, но един Бъг-гоблин развали заклинанието и то гърми с грешка! Натисни RUN, прочети грешката и я поправи.',
+ theory:'<p>Текст и число <b>не могат</b> да се съберат с <code>+</code>. Числото първо трябва да стане текст със <b>str()</b>:</p><pre class="ex">print("Сила: " + str(10))   # Сила: 10</pre>',
+ task:'Поправи кода, така че да отпечата <b>Меч Светкавица +5</b>',exp:'Меч Светкавица +5',
+ starter:'ime = "Светкавица"\nbonus = 5\nprint("Меч " + ime + " +" + bonus)\n',
+ hint:'Сложи bonus в str(): ... + " +" + str(bonus))',
+ sol:'ime = "Светкавица"\nbonus = 5\nprint("Меч " + ime + " +" + str(bonus))',
+ check:expectOut('Меч Светкавица +5',{must:[[/str\s*\(/,'Използвай str(), за да превърнеш числото в текст']]})},
+{id:'w1m10',w:1,type:'code',xp:80,mini:true,title:'МИНИ-БОС: Горският трол',item:['🛡️','Дървен щит'],
+ story:'Шумът събуди Горския трол! „ГРРР! Кой мачка храстите ми?!“ Тролът има 100 живот и удря по 10. Твоят удар е два пъти по-силен от силата ти. Изчисли битката от 3 рунда!',
+ theory:'<p>Припомни си: променливи, <code>*</code>, <code>-=</code> и print с няколко части.</p><pre class="ex">udar = sila * 2\nvrag -= 3 * udar</pre>',
+ task:'1) Изчисли <code>udar</code> = силата по 2. 2) Тролът получава 3 твои удара, а ти – 3 удара по 10. Отпечатай трите реда.',exp:'Твоят удар: 30\nТролът има: 10\nТи имаш: 70',
+ starter:'sila = 15\ntrol = 100\ngeroi = 100\n# 1) udar = ...\n# 2) 3 рунда битка\n\nprint("Твоят удар:", udar)\nprint("Тролът има:", trol)\nprint("Ти имаш:", geroi)\n',
+ hint:'udar = sila * 2\ntrol -= 3 * udar\ngeroi -= 3 * 10',
+ sol:'sila = 15\ntrol = 100\ngeroi = 100\nudar = sila * 2\ntrol -= 3 * udar\ngeroi -= 3 * 10\nprint("Твоят удар:", udar)\nprint("Тролът има:", trol)\nprint("Ти имаш:", geroi)',
+ check:(out,code)=>expectOut('Твоят удар: 30\nТролът има: 10\nТи имаш: 70')(out,code)
+   ||rerun(code,/sila\s*=\s*\d+/,'sila = 20','Твоят удар: 40\nТролът има: -20\nТи имаш: 70','sila = …|при sila = 20 ударът трябва да е 40')},
+
+/* ================= СВЯТ 2: СИНИТЕ ПЛАНИНИ ================= */
+{id:'w2m1',w:2,type:'code',xp:50,title:'Старият мост',
+ story:'Добре дошъл в Сините планини, {H}! Аз съм Пазачът Бор. Пред нас е стар въжен мост над пропастта. Той издържа само герои, които носят по-малко от 50 кг. Помогни ми с програма, която решава кой може да мине.',
+ theory:'<pre class="ex">zlato = 30\nif zlato >= 20:\n    print("Купуваш меч!")\nelse:\n    print("Събери още злато.")</pre><p>Важно: <b>двоеточие</b> <code>:</code> накрая и <b>4 интервала</b> навътре.</p><p>Сравнения: <code>==</code> равно, <code>!=</code> различно, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></p>',
+ task:'Ако <code>tovar</code> е <b>по-малко от 50</b>, отпечатай <b>Можеш да минеш!</b>, иначе отпечатай <b>Мостът ще се скъса!</b>',exp:'Можеш да минеш!',
+ starter:'tovar = 35   # колко кг носи героят\n\n# ако tovar < 50 → "Можеш да минеш!"\n# иначе → "Мостът ще се скъса!"\n',
+ hint:'if tovar < 50:\n    print("Можеш да минеш!")\nelse:\n    print(...)',
+ sol:'tovar = 35\nif tovar < 50:\n    print("Можеш да минеш!")\nelse:\n    print("Мостът ще се скъса!")',
+ check:(out,code)=>expectOut('Можеш да минеш!',{must:[[/\bif\b/,'Използвай if'],[/\belse\b/,'Използвай else']]})(out,code)
+   ||rerun(code,/tovar\s*=\s*-?\d+/,'tovar = 70','Мостът ще се скъса!','tovar = …|при tovar = 70 трябва да се отпечата „Мостът ще се скъса!“')
+   ||rerun(code,/tovar\s*=\s*-?\d+/,'tovar = 50','Мостът ще се скъса!','tovar = …|при tovar = 50 мостът също ще се скъса (50 не е по-малко от 50)')},
+{id:'w2m2',w:2,type:'code',xp:50,title:'Студът на върха',item:['🧣','Вълнен шал'],
+ story:'Колкото по-нагоре се качваш, толкова по-студено става. Пазачът Бор трепери: „Нужна ни е програма, която казва какво да облечем според температурата!“',
+ theory:'<p>С <b>elif</b> („иначе ако“) проверяваш няколко условия едно след друго:</p><pre class="ex">if zhivot > 70:\n    print("Силен си!")\nelif zhivot > 30:\n    print("Внимавай.")\nelse:\n    print("Лекувай се!")</pre>',
+ task:'Ако <code>temperatura</code> е под 0 → <b>Облечи кожух!</b>; иначе ако е под 15 → <b>Вземи шал.</b>; иначе → <b>Слънчево е!</b>',exp:'Вземи шал.',
+ starter:'temperatura = 8\n\n# под 0 → "Облечи кожух!"\n# под 15 → "Вземи шал."\n# иначе → "Слънчево е!"\n',
+ hint:'if temperatura < 0:\n    print("Облечи кожух!")\nelif temperatura < 15:\n    print("Вземи шал.")\nelse:\n    print("Слънчево е!")',
+ sol:'temperatura = 8\nif temperatura < 0:\n    print("Облечи кожух!")\nelif temperatura < 15:\n    print("Вземи шал.")\nelse:\n    print("Слънчево е!")',
+ check:(out,code)=>{const re=/temperatura\s*=\s*-?\d+/;return expectOut('Вземи шал.',{must:[[/\belif\b/,'Използвай elif']]})(out,code)
+   ||rerun(code,re,'temperatura = -5','Облечи кожух!','temperatura = …|при -5 градуса трябва „Облечи кожух!“')
+   ||rerun(code,re,'temperatura = 20','Слънчево е!','temperatura = …|при 20 градуса трябва „Слънчево е!“')
+   ||rerun(code,re,'temperatura = 0','Вземи шал.','temperatura = …|при 0 градуса трябва „Вземи шал.“ (0 не е под 0)')}},
+{id:'w2m3',w:2,type:'code',xp:50,title:'Паролата на крепостта',
+ story:'Пред планинската крепост Бор вдига копието си: „Стой! Само приятелите знаят паролата. Програмата на портата трябва да пуска само тях!“',
+ theory:'<p>Текстове също се сравняват с <code>==</code>:</p><pre class="ex">vrag = "трол"\nif vrag == "трол":\n    print("Бягай!")</pre><p>Внимавай: <code>=</code> слага стойност, а <code>==</code> сравнява.</p>',
+ task:'Ако <code>parola</code> е <b>"еделвайс"</b>, отпечатай <b>Мини, приятелю!</b>, иначе – <b>Назад, натрапнико!</b>',exp:'Мини, приятелю!',
+ starter:'parola = "еделвайс"\n\n# провери паролата\n',
+ hint:'if parola == "еделвайс":\n    print("Мини, приятелю!")\nelse:\n    print("Назад, натрапнико!")',
+ sol:'parola = "еделвайс"\nif parola == "еделвайс":\n    print("Мини, приятелю!")\nelse:\n    print("Назад, натрапнико!")',
+ check:(out,code)=>expectOut('Мини, приятелю!',{must:[[/==/,'Използвай == за сравнение']]})(out,code)
+   ||rerun(code,/parola\s*=\s*["'][^"'\n]*["']/,'parola = "кокиче"','Назад, натрапнико!','parola = …|с грешна парола трябва „Назад, натрапнико!“')},
+{id:'w2m4',w:2,type:'code',xp:60,title:'Вълкът в снега',item:['🐺','Вълча кожа'],
+ story:'Сив вълк изскача на пътеката и ръмжи! Бор шепне: „Да атакуваме ли, или първо да изпием отвара? Зависи от силата и живота ти!“',
+ theory:'<p><b>and</b> – и двете условия трябва да са верни. <b>or</b> – стига едното да е вярно.</p><pre class="ex">if zlato > 10 and imash_torba:\n    print("Купи храна")</pre>',
+ task:'Ако <code>sila</code> &gt; 20 <b>и</b> <code>zhivot</code> &gt; 50 → <b>Атакувай!</b>; иначе ако <code>zhivot</code> &lt;= 50 → <b>Изпий отвара!</b>; иначе → <b>Отстъпи!</b>',exp:'Атакувай!',
+ starter:'sila = 25\nzhivot = 80\n\n# реши какво да прави героят\n',
+ hint:'if sila > 20 and zhivot > 50:\n    print("Атакувай!")\nelif zhivot <= 50:\n    print("Изпий отвара!")\nelse:\n    print("Отстъпи!")',
+ sol:'sila = 25\nzhivot = 80\nif sila > 20 and zhivot > 50:\n    print("Атакувай!")\nelif zhivot <= 50:\n    print("Изпий отвара!")\nelse:\n    print("Отстъпи!")',
+ check:(out,code)=>expectOut('Атакувай!',{must:[[/\band\b/,'Използвай and']]})(out,code)
+   ||rerun(code,/zhivot\s*=\s*\d+/,'zhivot = 30','Изпий отвара!','zhivot = …|при живот 30 трябва „Изпий отвара!“')
+   ||rerun(code,/sila\s*=\s*\d+/,'sila = 10','Отстъпи!','sila = …|при сила 10 и живот 80 трябва „Отстъпи!“')},
+{id:'w2m5',w:2,type:'code',xp:50,title:'Инвентарът',
+ story:'Вълкът избяга! В планинската хижа Бор проверява инвентара ти: „Покажи ми всеки предмет на отделен ред. И вземи още нещо – нагоре е опасно!“',
+ theory:'<p><b>Списъкът</b> пази много неща наведнъж – в квадратни скоби. Цикълът <b>for</b> минава през всеки елемент:</p><pre class="ex">otbor = ["Пиксел", "Бор", "Ада"]\nfor g in otbor:\n    print("Здравей,", g)</pre>',
+ task:'Добави <b>още един предмет</b> в списъка <code>inventar</code>. После с <b>for</b> отпечатай всеки предмет на отделен ред.',example:'меч\nщит\nвълча кожа\nвъже',
+ starter:'inventar = ["меч", "щит", "вълча кожа"]\n# добави предмет и напиши цикъл for\n',
+ hint:'inventar = ["меч", "щит", "вълча кожа", "въже"]\nfor predmet in inventar:\n    print(predmet)',
+ sol:'inventar = ["меч", "щит", "вълча кожа", "въже"]\nfor predmet in inventar:\n    print(predmet)',
+ check:(out,code)=>{const c=noComments(code);
+   if(!/\bfor\b.+\bin\b/.test(c))return'Използвай цикъл for … in …';
+   if((c.match(/print\s*\(/g)||[]).length>1)return'Използвай само един print() – вътре в цикъла';
+   const m=c.match(/\[([^\]]*)\]/);let n=m?m[1].split(',').filter(x=>x.trim()).length:0;n+=(c.match(/\.append\s*\(/g)||[]).length;
+   if(n<4)return'В инвентара трябва да има поне 4 предмета – добави още един';
+   const lines=norm(out).split('\n').filter(Boolean);if(lines.length!==n)return`В инвентара има ${n} предмета, а се отпечатаха ${lines.length} реда`;
+   return null}},
+{id:'w2m6',w:2,type:'code',xp:50,title:'Тренировка с меча',
+ story:'Сутрин в хижата Бор те буди рано: „Истинският воин тренира всеки ден! Пет замаха с меча – и брой на глас!“',
+ theory:'<p><b>range(1, 6)</b> дава числата 1, 2, 3, 4, 5 (шестицата не се включва).</p><pre class="ex">for i in range(1, 4):\n    print("Крачка", i)</pre>',
+ task:'С цикъл отпечатай <b>Замах 1</b> до <b>Замах 5</b>.',exp:'Замах 1\nЗамах 2\nЗамах 3\nЗамах 4\nЗамах 5',
+ starter:'# 5 замаха с for и range\n',
+ hint:'for i in range(1, 6):\n    print("Замах", i)',
+ sol:'for i in range(1, 6):\n    print("Замах", i)',
+ check:(out,code)=>{const c=noComments(code);if((c.match(/print\s*\(/g)||[]).length>1)return'Използвай само един print() – в цикъла';return expectOut('Замах 1\nЗамах 2\nЗамах 3\nЗамах 4\nЗамах 5',{must:[[/\bfor\b/,'Използвай for']]})(out,code)}},
+{id:'w2m7',w:2,type:'quiz',xp:30,title:'Ехото в планината',
+ story:'По време на тренировката Бор вика към скалите и ехото му отговаря. „Познай какво ще чуем!“, смее се той.',
+ theory:'<p>range(n) започва от <b>0</b> и спира <b>преди</b> n.</p>',
+ code:'for i in range(3):\n    print("Ехо", i)',options:['Ехо 0\nЕхо 1\nЕхо 2','Ехо 1\nЕхо 2\nЕхо 3','Ехо 0\nЕхо 1\nЕхо 2\nЕхо 3','Ехо 3'],answer:0,
+ explain:'range(3) дава 0, 1, 2 – започва от 0 и спира преди 3.',hint:'От кое число започва range()?'},
+{id:'w2m8',w:2,type:'code',xp:50,title:'Торбата с храна',item:['🍯','Торба с храна'],
+ story:'Пътят към върха е дълъг. Бор ти дава торба с хляб и сирене: „Добави ябълка и мед – иначе ще огладнееш преди Летящия замък!“',
+ theory:'<p><b>.append()</b> добавя нов елемент в края на списъка. <b>len()</b> казва колко елемента има.</p><pre class="ex">ranitsa = ["меч"]\nranitsa.append("щит")\nprint(len(ranitsa))   # 2</pre>',
+ task:'Добави <b>"ябълка"</b> и <b>"мед"</b> с <code>append</code>. Програмата ще покаже колко храни има и коя кои са.',exp:"В торбата има 4 храни\n['хляб', 'сирене', 'ябълка', 'мед']",
+ starter:'hrana = ["хляб", "сирене"]\n# добави "ябълка" и "мед"\n\nprint("В торбата има", len(hrana), "храни")\nprint(hrana)\n',
+ hint:'hrana.append("ябълка")\nhrana.append("мед")',
+ sol:'hrana = ["хляб", "сирене"]\nhrana.append("ябълка")\nhrana.append("мед")\nprint("В торбата има", len(hrana), "храни")\nprint(hrana)',
+ check:expectOut("В торбата има 4 храни\n['хляб', 'сирене', 'ябълка', 'мед']",{must:[[/\.append\s*\(/,'Използвай .append()']]})},
+{id:'w2m9',w:2,type:'code',xp:50,title:'Полет с балон',
+ story:'На върха на планината те чака балон! „Летящият замък е над облаците“, казва Пазачът Бор. „Преди излитане броим обратно – такъв е обичаят!“',
+ theory:'<p>range() може да брои и назад:</p><pre class="ex">range(10, 0, -2)   # 10, 8, 6, 4, 2</pre><p>Третото число е <b>стъпката</b>. Последното число не се включва!</p>',
+ task:'С цикъл отпечатай числата от 5 до 1, а накрая – <b>Излитаме!</b>',exp:'5\n4\n3\n2\n1\nИзлитаме!',
+ starter:'# обратно броене с for и range\n',
+ hint:'Използвай range(5, 0, -1). Последният print("Излитаме!") е БЕЗ отстъп, за да е извън цикъла.',
+ sol:'for i in range(5, 0, -1):\n    print(i)\nprint("Излитаме!")',
+ check:expectOut('5\n4\n3\n2\n1\nИзлитаме!',{must:[[/\b(for|while)\b/,'Използвай цикъл for или while']]})},
+{id:'w2m10',w:2,type:'code',xp:80,mini:true,title:'МИНИ-БОС: Ледения великан',item:['❄️','Ледена броня'],
+ story:'Балонът се издига, когато земята се разтърсва – Ледения великан! Той замеря балона и блокира всяка атака… освен огъня. Бор хвърля към него каквото намери. Опиши битката!',
+ theory:'<p>Може да слагаш <b>if</b> вътре във <b>for</b>. Внимавай с отстъпите – 4 и 8 интервала:</p><pre class="ex">for vrag in vragove:\n    if vrag == "трол":\n        print("Голям е!")\n    else:\n        print("Малък е.")</pre>',
+ task:'За всяка атака в <code>ataki</code>: ако е <b>"огън"</b> → <b>Великанът се топи!</b>; иначе → <b>Великанът блокира</b> и името на атаката.',
+ exp:'Великанът блокира меч\nВеликанът блокира меч\nВеликанът се топи!\nВеликанът блокира лък\nВеликанът се топи!',
+ starter:'ataki = ["меч", "меч", "огън", "лък", "огън"]\n\n# за всяка атака...\n',
+ hint:'for ataka in ataki:\n    if ataka == "огън":\n        print("Великанът се топи!")\n    else:\n        print("Великанът блокира", ataka)',
+ sol:'ataki = ["меч", "меч", "огън", "лък", "огън"]\nfor ataka in ataki:\n    if ataka == "огън":\n        print("Великанът се топи!")\n    else:\n        print("Великанът блокира", ataka)',
+ check:(out,code)=>expectOut('Великанът блокира меч\nВеликанът блокира меч\nВеликанът се топи!\nВеликанът блокира лък\nВеликанът се топи!',{must:[[/\bfor\b/,'Използвай for'],[/\bif\b/,'Използвай if']]})(out,code)
+   ||rerun(code,/ataki\s*=\s*\[[^\]]*\]/,'ataki = ["огън", "лед"]','Великанът се топи!\nВеликанът блокира лед','ataki = […]|с други атаки програмата не работи вярно')},
+
+/* ================= СВЯТ 3: ЛЕТЯЩИЯТ ЗАМЪК ================= */
+{id:'w3m1',w:3,type:'code',xp:60,title:'Стоте стъпала',
+ story:'Балонът каца пред Летящия замък. Посреща те Магьосницата Ада: „Добре дошъл, {H}! Към вратата водят 100 стъпала. На първото има 1 монета, на второто – 2, на третото – 3… Колко ще събереш до горе?“',
+ theory:'<p>Шаблонът „<b>натрупване</b>“: започваш от 0 и добавяш на всяка стъпка.</p><pre class="ex">obshto = 0\nfor i in range(1, 6):\n    obshto += i\nprint(obshto)   # 15</pre>',
+ task:'Събери всички числа от <b>1 до 100</b> с цикъл и отпечатай колко монети има общо.',exp:'5050',
+ starter:'moneti = 0\n# цикъл от 1 до 100\n\nprint(moneti)\n',
+ hint:'range(1, 101) – защото 101 не се включва. Вътре: moneti += i',
+ sol:'moneti = 0\nfor i in range(1, 101):\n    moneti += i\nprint(moneti)',
+ check:expectOut('5050',{must:[[/\bfor\b/,'Използвай цикъл for']],not:[[/5050/,'Не пиши отговора наготово 😉'],[/sum\s*\(/,'Опитай без sum() – с цикъл!']]})},
+{id:'w3m2',w:3,type:'code',xp:60,title:'Скокове по островите',
+ story:'Вътре в замъка подът е от летящи острови. „Имаш 10 точки енергия“, предупреждава Ада. „Всеки скок струва 3. Покажи енергията си преди всеки скок, докато още имаш сили!“',
+ theory:'<p><b>while</b> повтаря, <b>докато</b> условието е вярно:</p><pre class="ex">n = 1\nwhile n &lt;= 3:\n    print(n)\n    n += 1</pre><p>Внимавай: ако условието никога не стане невярно – безкраен цикъл!</p>',
+ task:'Докато <code>energiya</code> е по-голяма от 0: отпечатай я и я намали с 3.',exp:'10\n7\n4\n1',
+ starter:'energiya = 10\n# докато energiya > 0:\n#     отпечатай energiya\n#     намали energiya с 3\n',
+ hint:'while energiya > 0:\n    print(energiya)\n    energiya -= 3',
+ sol:'energiya = 10\nwhile energiya > 0:\n    print(energiya)\n    energiya -= 3',
+ check:expectOut('10\n7\n4\n1',{must:[[/\bwhile\b/,'Използвай цикъл while']]})},
+{id:'w3m3',w:3,type:'code',xp:60,title:'Отварите на Ада',item:['🧪','Червена отвара'],
+ story:'В лабораторията на Ада бълбукат отвари. „Само червените лекуват“, казва тя. „Преброй ги – но без магията .count(), искам да видя, че можеш сам!“',
+ theory:'<p>Шаблонът „<b>брояч</b>“: започваш от 0 и добавяш 1, когато намериш нещо:</p><pre class="ex">broi = 0\nfor x in spisak:\n    if x == "злато":\n        broi += 1</pre>',
+ task:'Преброй <b>червените</b> отвари в списъка и отпечатай броя.',exp:'Червени отвари: 3',
+ starter:'otvari = ["червена", "синя", "червена", "зелена", "червена"]\nbroi = 0\n# преброй червените\n\nprint("Червени отвари:", broi)\n',
+ hint:'for o in otvari:\n    if o == "червена":\n        broi += 1',
+ sol:'otvari = ["червена", "синя", "червена", "зелена", "червена"]\nbroi = 0\nfor o in otvari:\n    if o == "червена":\n        broi += 1\nprint("Червени отвари:", broi)',
+ check:(out,code)=>expectOut('Червени отвари: 3',{must:[[/\bfor\b/,'Използвай for']],not:[[/\.count\s*\(/,'Без .count() 😉']]})(out,code)
+   ||rerun(code,/otvari\s*=\s*\[[^\]]*\]/,'otvari = ["синя", "червена"]','Червени отвари: 1','otvari = […]|с друг списък броят не излиза верен')},
+{id:'w3m4',w:3,type:'code',xp:60,title:'Тайната врата',
+ story:'В най-високата кула има тайна врата. Ада прошепва: „Вълшебната дума е дракон. Но вратата я разбира само ако я кажеш три пъти по различен начин!“',
+ theory:'<pre class="ex">duma = "замък"\nprint(duma.upper())   # ЗАМЪК\nprint(len(duma))      # 5\nprint(duma[0])        # з\nprint(duma[::-1])     # кмаз</pre>',
+ task:'Отпечатай думата <code>duma</code> на 3 реда: 1) с главни букви, 2) броя на буквите, 3) отзад напред.',exp:'ДРАКОН\n6\nнокард',
+ starter:'duma = "дракон"\n# 1) с главни букви\n# 2) брой букви\n# 3) отзад напред\n',
+ hint:'print(duma.upper())\nprint(len(duma))\nprint(duma[::-1])',
+ sol:'duma = "дракон"\nprint(duma.upper())\nprint(len(duma))\nprint(duma[::-1])',
+ check:expectOut('ДРАКОН\n6\nнокард',{not:[[/ДРАКОН|нокард|print\s*\(\s*6\s*\)/,'Не пиши резултата наготово – използвай upper(), len() и [::-1]']]})},
+{id:'w3m5',w:3,type:'quiz',xp:30,title:'Съкровищницата',
+ story:'Тайната врата води до съкровищницата. Сандъците са номерирани, но Ада се смее: „Внимавай! В Python броенето започва странно. Познай какво ще отвориш!“',
+ theory:'<p>Елементите в списък се броят от <b>0</b>. Индекс <code>-1</code> е <b>последният</b>.</p>',
+ code:'sanduci = ["злато", "камъни", "диамант", "паяк"]\nprint(sanduci[1], sanduci[-1])',options:['злато паяк','камъни паяк','камъни злато','Грешка'],answer:1,
+ explain:'sanduci[1] е вторият сандък (камъни), защото броим от 0. sanduci[-1] е последният – с паяка! 🕷️',hint:'Индекс 0 е първият сандък.'},
+{id:'w3m6',w:3,type:'code',xp:60,title:'Призрачните ключове',item:['🗝️','Призрачен ключ'],
+ story:'Призрачен страж ти подава връзка ключове. „Вратата към кулата отваря първият ключ с номер над 50“, вие той. „Намериш ли го – спри! Ако пробваш още, ще те прокълна!“',
+ theory:'<p><b>break</b> спира цикъла веднага:</p><pre class="ex">for n in [3, 8, 12, 5]:\n    if n > 10:\n        print("Намерих", n)\n        break</pre>',
+ task:'Намери <b>първия</b> ключ над 50, отпечатай <b>Ключ … отваря вратата!</b> и спри цикъла.',exp:'Ключ 63 отваря вратата!',
+ starter:'kluchove = [12, 7, 45, 63, 80]\n\n# намери първия ключ над 50\n',
+ hint:'for k in kluchove:\n    if k > 50:\n        print("Ключ", k, "отваря вратата!")\n        break',
+ sol:'kluchove = [12, 7, 45, 63, 80]\nfor k in kluchove:\n    if k > 50:\n        print("Ключ", k, "отваря вратата!")\n        break',
+ check:(out,code)=>expectOut('Ключ 63 отваря вратата!',{must:[[/\bbreak\b/,'Използвай break']]})(out,code)
+   ||rerun(code,/kluchove\s*=\s*\[[^\]]*\]/,'kluchove = [70, 90]','Ключ 70 отваря вратата!','kluchove = […]|с други ключове трябва да се намери първият над 50')},
+{id:'w3m7',w:3,type:'code',xp:60,title:'Огледалната зала',
+ story:'Влизаш в Огледалната зала. По стените блестят думи. Ада обяснява: „Огледалните думи се четат еднакво и отзад напред. Само те отварят тайните проходи!“',
+ theory:'<p><code>duma[::-1]</code> обръща думата. Ако обърнатата е същата като оригинала – думата е огледална.</p><pre class="ex">print("боб" == "боб"[::-1])   # True</pre>',
+ task:'Ако <code>duma</code> е огледална → <b>Огледална дума!</b>, иначе → <b>Обикновена дума.</b>',exp:'Огледална дума!',
+ starter:'duma = "капак"\n\n# провери дали е огледална\n',
+ hint:'if duma == duma[::-1]:\n    print("Огледална дума!")\nelse:\n    print("Обикновена дума.")',
+ sol:'duma = "капак"\nif duma == duma[::-1]:\n    print("Огледална дума!")\nelse:\n    print("Обикновена дума.")',
+ check:(out,code)=>expectOut('Огледална дума!',{must:[[/\[\s*:\s*:\s*-1\s*\]/,'Използвай [::-1]']]})(out,code)
+   ||rerun(code,/duma\s*=\s*["'][^"'\n]*["']/,'duma = "замък"','Обикновена дума.','duma = …|за думата „замък“ трябва „Обикновена дума.“')},
+{id:'w3m8',w:3,type:'code',xp:60,title:'Заклинанието Абракадабра',
+ story:'Ада те учи на първото ти заклинание. „Силата му е равна на броя букви „а“ в него“, казва тя. „Обходи думата буква по буква и преброй!“',
+ theory:'<p>С <b>for</b> може да минеш и през буквите на текст:</p><pre class="ex">for bukva in "мед":\n    print(bukva)   # м, е, д</pre>',
+ task:'Преброй буквите <b>„а“</b> в <code>duma</code> с цикъл (без .count()) и отпечатай силата.',exp:'Силата на заклинанието е 5',
+ starter:'duma = "абракадабра"\nsila = 0\n# преброй буквите „а“\n\nprint("Силата на заклинанието е", sila)\n',
+ hint:'for b in duma:\n    if b == "а":\n        sila += 1',
+ sol:'duma = "абракадабра"\nsila = 0\nfor b in duma:\n    if b == "а":\n        sila += 1\nprint("Силата на заклинанието е", sila)',
+ check:(out,code)=>expectOut('Силата на заклинанието е 5',{must:[[/\bfor\b/,'Използвай for']],not:[[/\.count\s*\(/,'Без .count() 😉']]})(out,code)
+   ||rerun(code,/duma\s*=\s*["'][^"'\n]*["']/,'duma = "мама"','Силата на заклинанието е 2','duma = …|за „мама“ силата трябва да е 2')},
+{id:'w3m9',w:3,type:'quiz',xp:30,title:'Вълшебният боб',
+ story:'Ада посажда вълшебен боб. Всяка нощ той става два пъти по-висок. „Растe, докато не надмине 20 метра“, казва тя. Колко висок ще е накрая?',
+ theory:'<p>while проверява условието <b>преди</b> всяко повторение.</p>',
+ code:'bob = 1\nwhile bob < 20:\n    bob = bob * 2\nprint(bob)',options:['16','20','32','64'],answer:2,
+ explain:'1 → 2 → 4 → 8 → 16 → 32. При 16 условието 16 < 20 е вярно, затова растe още веднъж до 32. После 32 < 20 е невярно и цикълът спира.',hint:'Запиши височината след всяко удвояване.'},
+{id:'w3m10',w:3,type:'code',xp:90,mini:true,title:'МИНИ-БОС: Сенчестият рицар',item:['🌑','Меч на сенките'],
+ story:'Изведнъж залата потъмнява. От сенките излиза Сенчестият рицар с 40 живот! Всеки рунд ти му нанасяш 15 щета, а той на теб – 10. Битката продължава, докато рицарят падне!',
+ theory:'<p>Битка с <b>while</b>: повтаряй рундовете, докато врагът има живот.</p><pre class="ex">while vrag > 0:\n    vrag -= udar\n    print("Врагът:", vrag)</pre>',
+ task:'Докато <code>ritsar</code> &gt; 0: той губи 15, ти губиш 10, отпечатай <b>Рицарят:</b> и живота му. Накрая програмата показва твоя живот.',exp:'Рицарят: 25\nРицарят: 10\nРицарят: -5\nТвоят живот: 20',
+ starter:'ritsar = 40\ngeroi = 50\n# битка с while\n\nprint("Твоят живот:", geroi)\n',
+ hint:'while ritsar > 0:\n    ritsar -= 15\n    geroi -= 10\n    print("Рицарят:", ritsar)',
+ sol:'ritsar = 40\ngeroi = 50\nwhile ritsar > 0:\n    ritsar -= 15\n    geroi -= 10\n    print("Рицарят:", ritsar)\nprint("Твоят живот:", geroi)',
+ check:(out,code)=>expectOut('Рицарят: 25\nРицарят: 10\nРицарят: -5\nТвоят живот: 20',{must:[[/\bwhile\b/,'Използвай while']]})(out,code)
+   ||rerun(code,/ritsar\s*=\s*\d+/,'ritsar = 20','Рицарят: 5\nРицарят: -10\nТвоят живот: 30','ritsar = …|при рицар с 20 живот битката е по-кратка')},
+
+/* ================= СВЯТ 4: КУЛАТА НА РИСУНКИТЕ ================= */
+{id:'w4m1',w:4,type:'draw',xp:60,title:'Вълшебната костенурка',item:['🐢','Костенурката Тинта'],
+ story:'Отвъд Летящия замък се издига Кулата на рисунките. Художницата Палитра те посреща: „Към Тронната зала води невидим мост. За да го видиш, трябва да го нарисуваш! Вземи моята вълшебна костенурка Тинта – където пълзи, остава следа от магическо мастило.“',
+ theory:'<pre class="ex">from turtle import *   # събуди костенурката\n\nforward(100)   # 100 крачки напред\nleft(90)       # завий наляво 90°\nright(90)      # завий надясно 90°</pre><p>Костенурката започва в средата и гледа <b>надясно</b> →. Бледият лилав контур на платното показва какво трябва да нарисуваш.</p>',
+ task:'Нарисувай първата част от моста: права линия, дълга <b>150</b> крачки.',
+ starter:DRAW_START+'\n# нарисувай моста\n',
+ hint:'forward(150)',
+ sol:DRAW_START+'forward(150)',
+ check:drawCheck()},
+{id:'w4m2',w:4,type:'draw',xp:60,title:'Стълбата към кулата',
+ story:'Мостът светна! Но вратата на кулата е високо. „Нарисувай стълба с 3 стъпала“, казва Палитра. „Всяко стъпало е 50 напред и 50 нагоре.“',
+ theory:'<p>Преди да рисуваш, може да преместиш костенурката, без да оставя следа:</p><pre class="ex">penup()          # вдигни писалката\ngoto(-100, -75)  # отиди на място (x, y)\npendown()        # спусни писалката</pre>',
+ task:'Нарисувай <b>3 стъпала</b>: напред 50, наляво 90, напред 50, надясно 90 – три пъти.',
+ starter:DRAW_START+'penup()\ngoto(-100, -75)\npendown()\n\n# нарисувай 3 стъпала\n',
+ hint:'forward(50)\nleft(90)\nforward(50)\nright(90)\n…и така още 2 пъти',
+ sol:DRAW_START+'penup()\ngoto(-100, -75)\npendown()\nfor i in range(3):\n    forward(50)\n    left(90)\n    forward(50)\n    right(90)',
+ check:drawCheck()},
+{id:'w4m3',w:4,type:'draw',xp:60,title:'Щитът на стража',
+ story:'На стълбата стои каменен страж без щит. „Нарисувай му квадратен щит и той ще те пусне“, шепне Палитра. „Използвай цикъл – стражите обичат реда!“',
+ theory:'<p>Квадратът е 4 пъти „напред и завий“. С цикъл е по-кратко:</p><pre class="ex">for i in range(4):\n    forward(100)\n    left(90)</pre>',
+ task:'С цикъл <b>for</b> нарисувай квадрат със страна <b>120</b>.',
+ starter:DRAW_START+'penup()\ngoto(-60, -60)\npendown()\n\n# квадрат с цикъл\n',
+ hint:'for i in range(4):\n    forward(120)\n    left(90)',
+ sol:DRAW_START+'penup()\ngoto(-60, -60)\npendown()\nfor i in range(4):\n    forward(120)\n    left(90)',
+ check:drawCheck({must:[[/\bfor\b/,'Използвай цикъл for']]})},
+{id:'w4m4',w:4,type:'draw',xp:60,title:'Покривът на кулата',
+ story:'Вятърът е отнесъл покрива на кулата. „Покривите тук са триъгълни“, казва Палитра. „Но внимавай с ъгъла – не е 90!“',
+ theory:'<p>За фигура с равни страни костенурката завива общо 360°. Ъгълът е <b>360 ÷ брой страни</b>:</p><pre class="ex">квадрат:     360 / 4 = 90\nтриъгълник:  360 / 3 = 120\nшестоъгълник: 360 / 6 = 60</pre>',
+ task:'С цикъл нарисувай <b>триъгълник</b> със страна <b>150</b>.',
+ starter:DRAW_START+'penup()\ngoto(-75, -50)\npendown()\n\n# триъгълен покрив\n',
+ hint:'for i in range(3):\n    forward(150)\n    left(120)',
+ sol:DRAW_START+'penup()\ngoto(-75, -50)\npendown()\nfor i in range(3):\n    forward(150)\n    left(120)',
+ check:drawCheck({must:[[/\bfor\b/,'Използвай цикъл for']]})},
+{id:'w4m5',w:4,type:'draw',xp:60,title:'Златният щит',item:['🟨','Златен щит'],
+ story:'Палитра отваря кутия с бои: „Истинският щит на герой е златен! Нарисувай го и го запълни – магията ще го направи истински.“',
+ theory:'<p>Цветовете се пишат на английски: <code>"red"</code>, <code>"blue"</code>, <code>"green"</code>, <code>"gold"</code>, <code>"purple"</code>, <code>"orange"</code>, <code>"brown"</code>, <code>"pink"</code>.</p><pre class="ex">pencolor("brown")   # цвят на линията\npensize(4)          # дебелина\nfillcolor("gold")   # цвят за запълване\nbegin_fill()\n# ... рисуваш фигурата ...\nend_fill()</pre>',
+ task:'Нарисувай квадрат със страна <b>140</b> и го запълни с цвят <b>"gold"</b>.',
+ starter:DRAW_START+'penup()\ngoto(-70, -70)\npendown()\n\n# златен щит\n',
+ hint:'fillcolor("gold")\nbegin_fill()\nfor i in range(4):\n    forward(140)\n    left(90)\nend_fill()',
+ sol:DRAW_START+'penup()\ngoto(-70, -70)\npendown()\npencolor("brown")\npensize(4)\nfillcolor("gold")\nbegin_fill()\nfor i in range(4):\n    forward(140)\n    left(90)\nend_fill()',
+ check:drawCheck({fill:'gold'})},
+{id:'w4m6',w:4,type:'draw',xp:60,title:'Звездата на Ада',
+ story:'Магьосницата Ада долита на метла: „Без моята звезда никой не влиза в Тронната зала! Тя има 5 върха, а костенурката завива надясно на 144°.“',
+ theory:'<p>Звездата е 5 пъти „напред и завий надясно 144°“:</p><pre class="ex">for i in range(5):\n    forward(100)\n    right(144)</pre>',
+ task:'Нарисувай звезда с лъчи, дълги <b>160</b>.',
+ starter:DRAW_START+'penup()\ngoto(-80, 50)\npendown()\n\n# звезда\n',
+ hint:'for i in range(5):\n    forward(160)\n    right(144)',
+ sol:DRAW_START+'penup()\ngoto(-80, 50)\npendown()\nfor i in range(5):\n    forward(160)\n    right(144)',
+ check:drawCheck({must:[[/\bfor\b/,'Използвай цикъл for']]})},
+{id:'w4m7',w:4,type:'draw',xp:60,title:'Лилавият портал',
+ story:'Звездата засия и в стената се появи празна рамка. „Това е порталът към горния етаж“, казва Палитра. „Нарисувай го като лилав кръг с дебела линия!“',
+ theory:'<pre class="ex">color("purple")   # цвят\npensize(5)        # дебелина на линията\ncircle(50)        # кръг с радиус 50</pre><p>Костенурката рисува кръга, като завива наляво около центъра.</p>',
+ task:'Нарисувай кръг с радиус <b>80</b> в цвят <b>"purple"</b> и дебелина 5.',
+ starter:DRAW_START+'penup()\ngoto(0, -80)\npendown()\n\n# лилав портал\n',
+ hint:'color("purple")\npensize(5)\ncircle(80)',
+ sol:DRAW_START+'penup()\ngoto(0, -80)\npendown()\ncolor("purple")\npensize(5)\ncircle(80)',
+ check:drawCheck({colors:['purple']})},
+{id:'w4m8',w:4,type:'draw',xp:60,title:'Камъните през реката',
+ story:'Порталът те изпраща до мастилена река. „Мастилото е дълбоко! Нарисувай камъни за прескачане – 8 парчета, всяко дълго 20, с празно място от 20 между тях.“',
+ theory:'<p>Вдигай и спускай писалката в цикъла:</p><pre class="ex">pendown()\nforward(20)   # камък\npenup()\nforward(20)   # празно</pre>',
+ task:'С цикъл нарисувай <b>8 камъка</b> (линии по 20) с празни места по 20.',
+ starter:DRAW_START+'penup()\ngoto(-160, 0)\n\n# 8 камъка\n',
+ hint:'for i in range(8):\n    pendown()\n    forward(20)\n    penup()\n    forward(20)',
+ sol:DRAW_START+'penup()\ngoto(-160, 0)\nfor i in range(8):\n    pendown()\n    forward(20)\n    penup()\n    forward(20)',
+ check:drawCheck({must:[[/\bfor\b/,'Използвай цикъл for'],[/penup|pu\s*\(|up\s*\(/,'Използвай penup()']]})},
+{id:'w4m9',w:4,type:'quiz',xp:30,title:'Загадката на Палитра',
+ story:'Преди последната врата Палитра скрива рисунката си с плащ. „Познай какво ще нарисува костенурката – без да пускаш кода!“',
+ theory:'<p>Ъгъл = 360 ÷ брой страни. Колко пъти се повтаря цикълът?</p>',
+ code:'from turtle import *\nfor i in range(6):\n    forward(50)\n    left(60)',options:['шестоъгълник','триъгълник','звезда','квадрат'],answer:0,
+ explain:'6 страни и завой 360 / 6 = 60° – това е шестоъгълник, като пчелна пита! 🐝',hint:'Колко страни ще има фигурата?'},
+{id:'w4m10',w:4,type:'draw',xp:90,mini:true,title:'МИНИ-БОС: Мастиленият голем',item:['🌀','Руна на портала'],
+ story:'Пред вратата на Тронната зала се надига Мастиленият голем! „Ще минеш само ако нарисуваш руната-спирала в три цвята!“, бучи той. Палитра шепне: „Всяка линия е с 10 по-дълга от предишната!“',
+ theory:'<p>Дължината може да зависи от брояча <code>i</code>, а цветът – от списък:</p><pre class="ex">cveta = ["red", "gold", "blue"]\nfor i in range(1, 6):\n    color(cveta[i % 3])   # 1, 2, 0, 1, 2…\n    forward(i * 10)\n    left(90)</pre>',
+ task:'Нарисувай спирала от <b>20</b> линии: дължината е <code>i * 10</code> (i от 1 до 20), завой наляво 90°, а цветът се сменя от списъка <code>cveta</code>.',
+ starter:DRAW_START+'cveta = ["red", "gold", "blue"]\n\n# руната-спирала\n',
+ hint:'for i in range(1, 21):\n    color(cveta[i % 3])\n    forward(i * 10)\n    left(90)',
+ sol:DRAW_START+'cveta = ["red", "gold", "blue"]\nfor i in range(1, 21):\n    color(cveta[i % 3])\n    forward(i * 10)\n    left(90)',
+ check:drawCheck({must:[[/\bfor\b/,'Използвай цикъл for']],minColors:3})},
+
+/* ================= СВЯТ 5: ТРОННАТА ЗАЛА ================= */
+{id:'w5m1',w:5,type:'code',xp:70,title:'Кралското заклинание',
+ story:'Стигна Тронната зала, {H}! Аз съм Крал Код. Всеки ден в замъка пристигат нови рицари и аз ги обявявам един по един. Създай ми заклинание-функция, за да не го пиша всеки път наново!',
+ theory:'<pre class="ex">def udvoi(sila):\n    return sila * 2\n\nprint(udvoi(5))   # 10\nprint(udvoi(7))   # 14</pre><p><b>def</b> създава функция, <b>return</b> връща резултата.</p>',
+ task:'Довърши функцията <code>obyavi(ime)</code>, така че да връща текста <b>Да живее рицар ИМЕ!</b>',exp:'Да живее рицар Бор!\nДа живее рицар Пиксел!',
+ starter:'def obyavi(ime):\n    return ""   # поправи този ред\n\nprint(obyavi("Бор"))\nprint(obyavi("Пиксел"))\n',
+ hint:'return "Да живее рицар " + ime + "!"',
+ sol:'def obyavi(ime):\n    return "Да живее рицар " + ime + "!"\n\nprint(obyavi("Бор"))\nprint(obyavi("Пиксел"))',
+ check:expectOut('Да живее рицар Бор!\nДа живее рицар Пиксел!',{must:[[/\bdef\b/,'Трябва да има функция с def'],[/\breturn\b/,'Функцията трябва да връща резултат с return']],not:[[/print\s*\(\s*["']Да живее/,'Използвай функцията, а не директен print 😉']]})},
+{id:'w5m2',w:5,type:'code',xp:70,title:'Лечебната отвара',item:['💖','Лечебна отвара'],
+ story:'Крал Код ти дава рецептата на кралската отвара: „Тя лекува 25 живот. Но внимавай – никой не може да има повече от 100!“',
+ theory:'<p>Във функцията може да има <b>if</b>:</p><pre class="ex">def zashtiti(shteta):\n    if shteta &lt; 0:\n        shteta = 0\n    return shteta</pre>',
+ task:'Поправи <code>lekuvai(zhivot)</code>: ако новият живот е над 100, нека стане точно 100.',exp:'75\n100',
+ starter:'def lekuvai(zhivot):\n    novo = zhivot + 25\n    # ако novo е над 100, направи го 100\n    return novo\n\nprint(lekuvai(50))\nprint(lekuvai(90))\n',
+ hint:'    if novo > 100:\n        novo = 100',
+ sol:'def lekuvai(zhivot):\n    novo = zhivot + 25\n    if novo > 100:\n        novo = 100\n    return novo\n\nprint(lekuvai(50))\nprint(lekuvai(90))',
+ check:expectOut('75\n100',{must:[[/\bdef\s+lekuvai/,'Запази функцията lekuvai'],[/\bif\b/,'Използвай if']]})},
+{id:'w5m3',w:5,type:'code',xp:70,title:'Стражата на краля',
+ story:'„Днес на стража застават само рицарите с четни номера“, нарежда Крал Код. „Напиши функция-пазач, която проверява номера на всеки рицар от 1 до 10.“',
+ theory:'<p>Число е <b>четно</b>, ако остатъкът при деление на 2 е 0:</p><pre class="ex">print(8 % 2 == 0)   # True\nprint(7 % 2 == 0)   # False</pre><p>Функцията може да връща <b>True</b> или <b>False</b>.</p>',
+ task:'Поправи <code>e_chetno(n)</code>, така че да връща True за четните числа.',exp:'2\n4\n6\n8\n10',
+ starter:'def e_chetno(n):\n    # върни True, ако n се дели на 2 без остатък\n    return False\n\nfor ritsar in range(1, 11):\n    if e_chetno(ritsar):\n        print(ritsar)\n',
+ hint:'return n % 2 == 0',
+ sol:'def e_chetno(n):\n    return n % 2 == 0\n\nfor ritsar in range(1, 11):\n    if e_chetno(ritsar):\n        print(ritsar)',
+ check:expectOut('2\n4\n6\n8\n10',{must:[[/\bdef\s+e_chetno/,'Запази функцията e_chetno'],[/%/,'Използвай остатък %']]})},
+{id:'w5m4',w:5,type:'code',xp:70,title:'Кралската оръжейна',item:['🏹','Кралски лък'],
+ story:'Крал Код те води в оръжейната: „Всяко оръжие добавя различна сила. Мечът дава +10, лъкът дава +5, а всичко друго – нищо. Напиши функция, която смята удара!“',
+ theory:'<p>Функцията може да има <b>два параметъра</b>:</p><pre class="ex">def shteta(sila, bonus):\n    return sila + bonus\n\nprint(shteta(10, 3))   # 13</pre>',
+ task:'Довърши <code>udar(sila, oruzhie)</code>: меч → sila + 10; лък → sila + 5; иначе → sila.',exp:'30\n25\n20',
+ starter:'def udar(sila, oruzhie):\n    # меч → sila + 10, лък → sila + 5, иначе → sila\n    return sila\n\nprint(udar(20, "меч"))\nprint(udar(20, "лък"))\nprint(udar(20, "пръчка"))\n',
+ hint:'    if oruzhie == "меч":\n        return sila + 10\n    elif oruzhie == "лък":\n        return sila + 5\n    else:\n        return sila',
+ sol:'def udar(sila, oruzhie):\n    if oruzhie == "меч":\n        return sila + 10\n    elif oruzhie == "лък":\n        return sila + 5\n    else:\n        return sila\n\nprint(udar(20, "меч"))\nprint(udar(20, "лък"))\nprint(udar(20, "пръчка"))',
+ check:expectOut('30\n25\n20',{must:[[/\bdef\s+udar/,'Запази функцията udar'],[/\bif\b/,'Използвай if']]})},
+{id:'w5m5',w:5,type:'quiz',xp:30,title:'Гатанката на краля',
+ story:'Крал Код обича гатанки: „Моето заклинание утроява силата. Какво ще се отпечата, ако го кажа два пъти?“',
+ theory:'<p>Функцията се изпълнява наново при всяко извикване.</p>',
+ code:'def utroi(x):\n    return x * 3\n\nprint(utroi(2) + utroi(1))',options:['9','6','3','Грешка'],answer:0,
+ explain:'utroi(2) = 6, utroi(1) = 3, а 6 + 3 = 9.',hint:'Изчисли всяко извикване поотделно.'},
+{id:'w5m6',w:5,type:'code',xp:70,title:'Кралският турнир',
+ story:'В Тронната зала започва турнир! Силата на всеки удар се записва. Крал Код иска да знае кой е най-силният удар, но Драконът Бъг е откраднал магията max()!',
+ theory:'<p>Шаблонът „<b>най-добрият досега</b>“: запомни първия и го сменяй, ако намериш по-добър.</p><pre class="ex">naj_slab = udari[0]\nfor u in udari:\n    if u &lt; naj_slab:\n        naj_slab = u</pre>',
+ task:'Намери и отпечатай <b>най-силния удар</b> в <code>udari</code> – без max() и без sort().',exp:'99',
+ starter:'udari = [45, 82, 17, 99, 63]\n# намери най-силния удар без max()\n',
+ hint:'Започни с naj = udari[0]. С цикъл провери всеки удар: ако е по-силен от naj – запомни него.',
+ sol:'udari = [45, 82, 17, 99, 63]\nnaj = udari[0]\nfor u in udari:\n    if u > naj:\n        naj = u\nprint(naj)',
+ check:(out,code)=>{const r=expectOut('99',{must:[[/\bfor\b/,'Използвай цикъл for']],not:[[/max\s*\(|sort|print\s*\(\s*99\s*\)/,'Без max(), sort() и готов отговор 😉']]})(out,code);if(r)return r;
+   const re=/udari\s*=\s*\[[^\]]*\]/;
+   return rerun(code,re,'udari = [5, 3, 120, 8]','120','udari = [...]|при udari = [5, 3, 120, 8] очаквах 120')
+     ||rerun(code,re,'udari = [-4, -9, -2]','-2','udari = [...]|при udari = [-4, -9, -2] очаквах -2. Започни с първия удар, а не с 0.')}},
+{id:'w5m7',w:5,type:'code',xp:70,title:'Кралският пир',item:['🍗','Кралски пир'],
+ story:'След турнира кралят дава пир! Готвачът носи списък с порциите за всяка маса. „Напиши функция, която ги събира – искам да знам колко храна да приготвим!“',
+ theory:'<p>Функцията може да получи <b>списък</b> и да го обходи:</p><pre class="ex">def broi_zlato(sanduci):\n    obshto = 0\n    for s in sanduci:\n        obshto += s\n    return obshto</pre>',
+ task:'Довърши <code>obshto(porcii)</code>, така че да връща сбора на всички числа – без sum().',exp:'Порции за пира: 75',
+ starter:'def obshto(porcii):\n    # събери всички числа\n    return 0\n\npir = [12, 30, 8, 25]\nprint("Порции за пира:", obshto(pir))\n',
+ hint:'    suma = 0\n    for p in porcii:\n        suma += p\n    return suma',
+ sol:'def obshto(porcii):\n    suma = 0\n    for p in porcii:\n        suma += p\n    return suma\n\npir = [12, 30, 8, 25]\nprint("Порции за пира:", obshto(pir))',
+ check:(out,code)=>expectOut('Порции за пира: 75',{must:[[/\bfor\b/,'Използвай for']],not:[[/sum\s*\(/,'Без sum() 😉']]})(out,code)
+   ||rerun(code,/pir\s*=\s*\[[^\]]*\]/,'pir = [5, 5]','Порции за пира: 10','pir = […]|с друг списък сборът не излиза верен')},
+{id:'w5m8',w:5,type:'code',xp:70,title:'Списъкът на рицарите',
+ story:'По време на пира някой непознат се промъква в залата! Крал Код вика: „Проверете дали е в списъка на рицарите!“',
+ theory:'<p><b>in</b> проверява дали нещо е в списък:</p><pre class="ex">ranitsa = ["меч", "щит"]\nif "меч" in ranitsa:\n    print("Въоръжен си!")</pre>',
+ task:'Довърши <code>proveri(ime)</code>: ако името е в <code>ritsari</code> → <b>Рицарят ИМЕ е в списъка!</b>, иначе → <b>Непознат! Стража!</b>',exp:'Рицарят Ада е в списъка!\nНепознат! Стража!',
+ starter:'ritsari = ["Бор", "Ада", "Пиксел"]\n\ndef proveri(ime):\n    # провери дали ime е в ritsari\n    return ""\n\nprint(proveri("Ада"))\nprint(proveri("Бъг"))\n',
+ hint:'    if ime in ritsari:\n        return "Рицарят " + ime + " е в списъка!"\n    else:\n        return "Непознат! Стража!"',
+ sol:'ritsari = ["Бор", "Ада", "Пиксел"]\n\ndef proveri(ime):\n    if ime in ritsari:\n        return "Рицарят " + ime + " е в списъка!"\n    else:\n        return "Непознат! Стража!"\n\nprint(proveri("Ада"))\nprint(proveri("Бъг"))',
+ check:expectOut('Рицарят Ада е в списъка!\nНепознат! Стража!',{must:[[/\bin\s+ritsari/,'Използвай in ritsari']]})},
+{id:'w5m9',w:5,type:'code',xp:80,title:'Бъг-гоблините',
+ story:'Непознатият е Бъг-гоблин! Той е развалил кралското заклинание за общия удар – вътре има 3 грешки. Крал Код разчита на теб: „Намери ги, преди Драконът да дойде!“',
+ theory:'<p>Как се ловят бъгове:</p><p>1) Натисни RUN и прочети грешката – тя казва <b>реда</b>.<br>2) Провери двоеточия, скоби и отстъпи.<br>3) Ако няма грешка, но резултатът е грешен – провери логиката.</p>',
+ task:'Поправи 3-те грешки, така че програмата да отпечата <b>Общ удар: 50</b>',exp:'Общ удар: 50',
+ starter:'def obsht_udar(udari)\n    obshto = 0\n    for u in udari:\n        obshto = u\n    return obshto\n\nudari = [10, 25, 15]\nprint("Общ удар:", obsht_udar(udari)\n',
+ hint:'1) липсва : след def obsht_udar(udari)\n2) obshto = u трябва да е obshto += u\n3) липсва ) в края на print',
+ sol:'def obsht_udar(udari):\n    obshto = 0\n    for u in udari:\n        obshto += u\n    return obshto\n\nudari = [10, 25, 15]\nprint("Общ удар:", obsht_udar(udari))',
+ check:expectOut('Общ удар: 50',{must:[[/\bdef\s+obsht_udar/,'Запази функцията obsht_udar']],not:[[/sum\s*\(|50/,'Поправи грешките, без да пишеш отговора 😉']]})},
+{id:'w5m10',w:5,type:'code',xp:120,boss:true,title:'БОС: Драконът Бъг',item:['👑','Короната на героя'],
+ story:'Ха-ха! Аз съм Драконът Бъг и ще хвърля по теб 15 огнени топки! Всяка топка има номер. Ако номерът се дели на 3 – вдигай „Щит!“. Ако се дели на 5 – „Скок!“. Ако се дели и на 3, и на 5 – удряй с „Меч!“. Иначе само казвай номера. Сгрешиш ли – печеля аз!',
+ theory:'<p>Комбинирай условия с <b>and</b> и <b>elif</b>. Важно е <b>подреждането</b> – най-строгото условие е първо!</p><pre class="ex">if x % 3 == 0 and x % 5 == 0:\n    ...\nelif x % 3 == 0:\n    ...\nelif ...\nelse:\n    print(x)</pre>',
+ task:'За топките от 1 до 15: дели се на 3 и на 5 → <b>Меч!</b>; само на 3 → <b>Щит!</b>; само на 5 → <b>Скок!</b>; иначе – номерът.',
+ exp:'1\n2\nЩит!\n4\nСкок!\nЩит!\n7\n8\nЩит!\nСкок!\n11\nЩит!\n13\n14\nМеч!',
+ starter:'for topka in range(1, 16):\n    # твоите if / elif / else тук\n    print(topka)\n',
+ hint:'Първо „и на 3, и на 5“ (topka % 3 == 0 and topka % 5 == 0), после само 3, после само 5, а в else – print(topka).',
+ sol:'for topka in range(1, 16):\n    if topka % 3 == 0 and topka % 5 == 0:\n        print("Меч!")\n    elif topka % 3 == 0:\n        print("Щит!")\n    elif topka % 5 == 0:\n        print("Скок!")\n    else:\n        print(topka)',
+ check:expectOut('1\n2\nЩит!\n4\nСкок!\nЩит!\n7\n8\nЩит!\nСкок!\n11\nЩит!\n13\n14\nМеч!',{must:[[/\bfor\b/,'Използвай цикъл for'],[/\bif\b/,'Използвай if']]})}
+];
+</script>
+<script>/* ================= ИГРАТА ================= */
+const KEY='pyquest_azbuki_v2';const LASTW=6;
+const DEF={xp:0,coins:0,done:{},streak:0,lastDay:'',hearts:3,name:'',sound:true,teacher:false,sec:{},code:{},world:1};
+let S=load();
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return Object.assign({},DEF,s||{})}catch(e){return Object.assign({},DEF)}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const day=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const level=()=>Math.floor(S.xp/100)+1;
+const doneCount=()=>QUESTS.filter(q=>S.done[q.id]).length;
+const allDone=()=>QUESTS.every(q=>S.done[q.id]);
+function unlocked(i){return S.teacher||i===0||!!S.done[QUESTS[i-1].id]}
+function worldOpen(w){if(S.teacher||w===1)return true;if(w===LASTW)return allDone();const i=QUESTS.findIndex(q=>q.w===w);return unlocked(i)}
+let screen='title',curQ=null,curPage=0,typer=null;
+
+/* ---------- звук ---------- */
+let AC=null;
+function beep(notes){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();let t=AC.currentTime;
+  notes.forEach(([f,d,type])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);t+=d*.9})}catch(e){}}
+const sndWin=()=>beep([[523,.12],[659,.12],[784,.12],[1047,.12],[784,.1],[1047,.35]]);
+const sndBad=()=>beep([[220,.16,'sawtooth'],[150,.3,'sawtooth']]);
+const sndClick=()=>beep([[880,.05]]);
+const sndStep=()=>beep([[330,.06],[392,.06],[330,.06],[392,.06]]);
+const sndStart=()=>beep([[392,.1],[523,.1],[659,.1],[784,.25]]);
+
+/* ---------- конфети ---------- */
+function confetti(){const c=$('confetti'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const cols=['#ffd23f','#43c463','#2f6fe4','#ef4444','#b38cff','#ff8ad8'];
+  const P=Array.from({length:160},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,s:6+Math.random()*8,c:cols[Math.random()*cols.length|0],r:Math.random()*6}));
+  let f=0;(function a(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});
+    if(++f<170)requestAnimationFrame(a);else x.clearRect(0,0,c.width,c.height)})()}
+
+/* ---------- пиксел арт ---------- */
+const HERO=["...HHHHHH...","..HHHHHHHH..","..HHSSSSSH..","..HSSESSES..","..HSSSSSSS..","...SSSSSS...","....SSSS....",".KKBBBBBBB..",".KKBBBBBBBS.",".KKBBBBBBBS.",".KKBBBBBB...","...PPPPPP...","...PP..PP...","..OOO..OOO.."];
+const HPAL={H:'#5b3412',S:'#f6c48f',E:'#1d1b2e',B:'#2f6fe4',P:'#24306b',K:'#c8702e',O:'#3b230e'};
+const NPCS={
+ wizard:{name:'Мъдрият Пиксел',bg:'#9fd5f7',pal:{P:'#6a3fc9',Y:'#ffd23f',S:'#f6c48f',E:'#000',W:'#fff'},map:["....PPP.....","...PPPPP....","..PPPYPPP...",".PPPPPPPPP..","PPPPPPPPPPP.","..SSSSSSS...","..SESSSES...","..SSSSSSS...","..WWWWWWW...","..WWWWWWW...","...WWWWW....","..PPWWWPP...",".PPPPPPPPP..",".PPPPPPPPP.."]},
+ knight:{name:'Пазачът Бор',bg:'#c7d6f5',pal:{G:'#9aa3b5',K:'#2a2a3a',S:'#f6c48f',E:'#000',R:'#d33b3b',Y:'#ffd23f'},map:["...GGGGGG...","..GGGGGGGG..","..GGGGGGGG..","..GKKKKKKG..","..GSESSESG..","..GSSSSSSG..","...SSSSSS...","..RRRRRRRR..",".GRRRYYRRRG.",".GRRRYYRRRG.",".GRRRRRRRRG.","..RRRRRRRR..","..GG....GG..","..GG....GG.."]},
+ witch:{name:'Магьосницата Ада',bg:'#d9c4ff',pal:{P:'#16877a',Y:'#ff8ad8',S:'#f6c48f',E:'#000',W:'#ff9f1c'},map:["....PPP.....","...PPPPP....","..PPPYPPP...",".PPPPPPPPP..","PPPPPPPPPPP.","..SSSSSSS...","..SESSSES...","..SSSSSSS...","..WSSSSSW...","..WWSSSWW...","..WW...WW...","..PPPPPPP...",".PPPPPPPPP..",".PPPPPPPPP.."]},
+ painter:{name:'Художницата Палитра',bg:'#fff3b0',pal:{R:'#e53935',S:'#f6c48f',E:'#000',W:'#ffffff',Y:'#ffd23f',U:'#2f6fe4',G:'#43c463',H:'#5b3412'},map:["...RRRRR....","..RRRRRRR...",".RRRRRRRRRR.","..HSSSSSH...","..HSESSES...","..HSSSSSS...","...SSSSS....","..WWWWWWW...",".WWYWWWUWW..",".WWWWRWWWW..",".WWGWWWWYW..","..WWWWWWW..."]},
+ king:{name:'Крал Код',bg:'#ffe08a',pal:{Y:'#ffd23f',R:'#c62828',S:'#f6c48f',E:'#000',B:'#7a4a1a',W:'#fff'},map:["..Y.Y.Y.Y...","..YYYYYYY...","..YRYYYRY...","..SSSSSSS...","..SESSSES...","..SSSSSSS...","..BBBBBBB...","...BBBBB....",".RRRRRRRRR..","RRRWWRWWRRR.","RRRRRRRRRRR.","RRRRRRRRRRR."]},
+ dragon:{name:'Драконът Бъг',bg:'#ffb38a',pal:{G:'#2e9e44',L:'#7ee08a',Y:'#ffd23f',E:'#000',W:'#fff'},map:["....G....G....","...GGG..GGG...","..GGGGGGGGGG..","..GYEGGGGEYG..","..GGGGGGGGGG..","..GGWGWWGWGG..","...GGGGGGGG...","..LLGGGGGGLL..",".LLLGGGGGGLLL.","LLL.GGGGGG.LLL","....GG..GG....","...GGG..GGG..."]}};
+function rects(map,pal,px,x0=0,y0=0){let r='';map.forEach((row,y)=>[...row].forEach((c,x)=>{if(pal[c])r+=`<rect x="${x0+x*px}" y="${y0+y*px}" width="${px}" height="${px}" fill="${pal[c]}"/>`}));return r}
+function pixSVG(map,pal,px){const w=map[0].length*px,h=map.length*px;return`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" shape-rendering="crispEdges">${rects(map,pal,px)}</svg>`}
+const heroSVG=px=>pixSVG(HERO,HPAL,px);
+function chestSVG(){return`<svg viewBox="0 0 64 56" shape-rendering="crispEdges">
+<g class="coinsfly"><circle cx="20" cy="20" r="6" fill="#ffd23f" stroke="#b8860b" stroke-width="2"/><circle cx="32" cy="12" r="6" fill="#ffd23f" stroke="#b8860b" stroke-width="2"/><circle cx="44" cy="20" r="6" fill="#ffd23f" stroke="#b8860b" stroke-width="2"/></g>
+<rect x="6" y="28" width="52" height="24" fill="#a0522d" stroke="#000" stroke-width="3"/><rect x="6" y="36" width="52" height="4" fill="#ffd23f"/><rect x="28" y="33" width="8" height="10" fill="#ffd23f" stroke="#000" stroke-width="2"/>
+<g class="lid"><rect x="4" y="16" width="56" height="14" fill="#8b4513" stroke="#000" stroke-width="3"/><rect x="4" y="22" width="56" height="3" fill="#ffd23f"/></g></svg>`}
+
+/* ---------- светове ---------- */
+const THEMES={
+ 1:{sky:['#5ec4ff','#c9f0ff'],far:'#9ee39f',near:'#6cc879',grass:'#4cbb3c',dirt:'#8a5a2b',sea:'#ffffff',npc:'wizard'},
+ 2:{sky:['#6d98f0','#e6eeff'],far:'#c7d6f5',near:'#9fb6e8',grass:'#f4f8ff',dirt:'#6f7fa8',sea:'#ffffff',npc:'knight'},
+ 3:{sky:['#3a1f78','#c79bff'],far:'#7b5cc9',near:'#5d43a6',grass:'#a98bff',dirt:'#4a3480',sea:'#e9dcff',npc:'witch'},
+ 4:{sky:['#ff9ad5','#ffe9a8'],far:'#b8f2e6',near:'#8fd8c9',grass:'#ffffff',dirt:'#c79bff',sea:'#ffffff',npc:'painter'},
+ 5:{sky:['#3a0f1e','#e0652d'],far:'#7a2a1a',near:'#561c12',grass:'#ffb300',dirt:'#6b3a0e',sea:'#ff7a1a',npc:'king'},
+ 6:{sky:['#0b0d2e','#3a2f7a'],far:'#2a2766',near:'#1e1b4d',grass:'#ffd23f',dirt:'#5a4a12',sea:'#4b3f99',npc:'king'}};
+const POS10=[[90,150],[250,120],[410,150],[570,120],[725,160],[700,325],[545,355],[395,325],[245,355],[95,330]],POSL=[[285,250],[520,250]];
+function rnd(seed){return()=>{seed=(seed*16807)%2147483647;return seed/2147483647}}
+function decoSVG(th,w){let s='';const R=rnd(w*97+3);
+  if(w===3||w>=5){for(let i=0;i<60;i++)s+=`<rect x="${(R()*1600-400)|0}" y="${(R()*200)|0}" width="${R()>.8?4:2}" height="${R()>.8?4:2}" fill="#fff" opacity="${.4+R()*.6}"/>`}
+  if(w===1||w===2)s+=`<rect x="660" y="40" width="54" height="54" fill="#fff3a0"/><rect x="668" y="48" width="38" height="38" fill="#ffe066"/>`;
+  if(w===5)s+=`<circle cx="400" cy="150" r="90" fill="#ff9a3c" opacity=".6"/>`;
+  if(w===6)s+=`<circle cx="680" cy="70" r="34" fill="#fff8d6"/><circle cx="694" cy="60" r="30" fill="${th.sky[0]}"/>`;
+  s+=`<polygon points="-400,330 -200,250 0,300 130,220 260,290 400,200 540,280 680,210 820,280 1000,230 1200,300 1200,450 -400,450" fill="${th.far}"/>`;
+  if(w===1)[[60,240],[230,230],[380,215],[600,235],[760,240],[880,250],[-60,250]].forEach(([x,y])=>{s+=`<rect x="${x+8}" y="${y+18}" width="8" height="22" fill="#6e4520"/><rect x="${x-6}" y="${y-6}" width="36" height="28" fill="#2f9e44"/><rect x="${x}" y="${y-14}" width="24" height="10" fill="#37b24d"/>`});
+  if(w===2)[[0,90],[180,60],[420,40],[640,70],[860,80]].forEach(([x,y])=>{s+=`<polygon points="${x-120},300 ${x},${y} ${x+120},300" fill="#8aa1d6"/><polygon points="${x-34},${y+60} ${x},${y} ${x+34},${y+60} ${x+14},${y+50} ${x},${y+64} ${x-14},${y+50}" fill="#fff"/>`});
+  if(w===3){const x=520,y=40;s+=`<g fill="${th.near}" opacity=".9"><rect x="${x}" y="${y+60}" width="180" height="160"/><rect x="${x-20}" y="${y+20}" width="40" height="200"/><rect x="${x+160}" y="${y+20}" width="40" height="200"/><rect x="${x+70}" y="${y}" width="40" height="80"/>
+   <polygon points="${x-26},${y+20} ${x},${y-30} ${x+26},${y+20}"/><polygon points="${x+154},${y+20} ${x+180},${y-30} ${x+206},${y+20}"/><polygon points="${x+64},${y} ${x+90},${y-50} ${x+116},${y}"/></g>`;
+   [[x-8,y+60],[x+172,y+60],[x+40,y+110],[x+125,y+110],[x+82,y+30]].forEach(([a,b])=>s+=`<rect x="${a}" y="${b}" width="14" height="20" fill="#ffd23f"/>`)}
+  if(w===5)[[30],[230],[560],[760]].forEach(([x])=>{s+=`<rect x="${x}" y="40" width="34" height="280" fill="#ffb300" opacity=".55"/><rect x="${x-8}" y="30" width="50" height="14" fill="#ffd23f" opacity=".7"/><rect x="${x+44}" y="60" width="40" height="70" fill="#c62828" opacity=".7"/>`});
+  if(w===6)s+=`<g opacity=".35"><rect x="370" y="60" width="60" height="18" fill="#ffd23f"/><rect x="386" y="78" width="28" height="30" fill="#ffd23f"/><rect x="380" y="108" width="40" height="12" fill="#ffd23f"/></g>`;
+  if(w===4){[[60,90,'#ff4d6d'],[200,60,'#4dabf7'],[380,80,'#ffd23f'],[560,50,'#69db7c'],[740,90,'#b197fc'],[900,70,'#ff922b'],[-120,80,'#4dabf7']].forEach(([x,y,c])=>{s+=`<g opacity=".75"><rect x="${x}" y="${y}" width="40" height="30" fill="${c}"/><rect x="${x-10}" y="${y+8}" width="60" height="14" fill="${c}"/><rect x="${x+10}" y="${y-10}" width="20" height="50" fill="${c}"/></g>`});
+   [[20,230],[480,215],[820,230]].forEach(([x,y])=>{s+=`<g><rect x="${x+8}" y="${y+40}" width="4" height="40" fill="#8a5a2b"/><rect x="${x+38}" y="${y+40}" width="4" height="40" fill="#8a5a2b"/><rect x="${x}" y="${y}" width="50" height="42" fill="#fff" stroke="#8a5a2b" stroke-width="4"/><rect x="${x+10}" y="${y+10}" width="12" height="12" fill="#ff4d6d"/><rect x="${x+26}" y="${y+18}" width="14" height="14" fill="#4dabf7"/></g>`})}
+  s+=`<polygon points="-400,380 -250,320 -120,350 20,300 160,350 340,310 460,360 620,320 780,360 960,320 1200,370 1200,450 -400,450" fill="${th.near}"/>`;
+  [[60,0,-5],[260,80,-22],[520,40,-14],[200,120,-31]].forEach(([y0,x0,d],k)=>{s+=`<g class="cloud" style="animation-duration:${38+k*9}s;animation-delay:${d}s"><g fill="#fff" opacity=".85"><rect x="${x0}" y="${y0}" width="70" height="14"/><rect x="${x0+14}" y="${y0-10}" width="38" height="10"/><rect x="${x0+40}" y="${y0-4}" width="26" height="6"/></g></g>`});
+  let sea='';for(let x=-400;x<1200;x+=40){const h=18+((x*7919)%23+23)%23;sea+=`<rect x="${x}" y="${428-h}" width="44" height="${h+40}"/>`}
+  s+=`<g fill="${th.sea}" opacity=".95">${sea}</g>`;
+  return s}
+function islandSVG(th,big){const k=big?1.25:1;return`<rect x="${-48*k}" y="22" width="${96*k}" height="12" fill="${th.grass}" stroke="#000" stroke-width="2"/><rect x="${-42*k}" y="34" width="${84*k}" height="12" fill="${th.dirt}"/><rect x="${-30*k}" y="46" width="${60*k}" height="10" fill="${th.dirt}" opacity=".8"/><rect x="${-16*k}" y="56" width="${32*k}" height="9" fill="${th.dirt}" opacity=".6"/>`}
+function mapSVG(w,withNodes=true){
+  const th=THEMES[w];
+  let s=`<svg class="mapsvg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid ${withNodes?'meet':'slice'}" shape-rendering="crispEdges">
+  <defs><linearGradient id="sk${w}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${th.sky[0]}"/><stop offset="1" stop-color="${th.sky[1]}"/></linearGradient></defs>
+  <rect x="-500" y="-300" width="1800" height="1000" fill="url(#sk${w})"/>${decoSVG(th,w)}`;
+  if(!withNodes)return s+'</svg>';
+  const pos=w===LASTW?POSL:POS10;
+  s+=`<polyline points="${pos.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="14 12" opacity=".8" shape-rendering="auto"/>`;
+  const items=w===LASTW?[{lab:'Сертификат',ic:'📜',open:allDone()||S.teacher,done:false,act:"renderCert()"},{lab:'Пясъчник',ic:'🧪',open:true,done:false,act:"renderSandbox()"}]
+    :QUESTS.map((q,i)=>({q,i})).filter(o=>o.q.w===w).map(o=>({lab:o.q.title,ic:o.q.boss?'🐉':o.q.mini?'👹':String(QUESTS.filter(x=>x.w===w).indexOf(o.q)+1),draw:o.q.type==='draw',big:o.q.boss||o.q.mini,open:unlocked(o.i),done:!!S.done[o.q.id],i:o.i,boss:o.q.boss,quiz:o.q.type==='quiz'}));
+  const cur=heroSpot(w,items);
+  items.forEach((it,k)=>{const[x,y]=pos[k];const st=it.done?'done':!it.open?'lock':k===cur?'cur':'open';
+    const col={done:'#43c463',lock:'#8a8aa0',cur:'#ffd23f',open:'#ffffff'}[st];let lab=it.lab.replace(/^(МИНИ-БОС|БОС): /,'');lab=lab.length>17?lab.slice(0,16)+'…':lab;const lw=lab.length*7.4+16;const B=it.big;
+    s+=`<g class="node ${st}" id="nd${k}" transform="translate(${x},${y})" onclick="nodeClick(${k})">
+     <g class="float" style="animation-delay:${-k*0.7}s"><g transform="scale(${B?0.9:0.72})">${islandSVG(th,B)}</g>
+     <rect class="plat" x="${B?-28:-22}" y="${B?-30:-24}" width="${B?56:44}" height="${B?46:40}" rx="7" fill="${col}" stroke="#14122a" stroke-width="4"/>
+     <text x="0" y="${B?2:4}" text-anchor="middle" dominant-baseline="middle" font-family="Courier New,monospace" font-weight="900" font-size="${B?26:20}" fill="#14122a">${st==='lock'?'🔒':it.ic}</text>
+     ${it.done?`<text x="22" y="-20" font-size="16" text-anchor="middle">⭐</text>`:''}${st!=='lock'&&(it.quiz||it.draw)?`<text x="-22" y="-20" font-size="15" text-anchor="middle">${it.quiz?'❓':'🎨'}</text>`:''}
+     <g transform="translate(0,${B?64:58})"><rect x="${-lw/2}" y="-12" width="${lw}" height="20" rx="4" fill="#14122a" opacity=".85"/><text x="0" y="3" text-anchor="middle" font-family="Trebuchet MS,Arial" font-weight="700" font-size="12" fill="#fff">${esc(lab)}</text></g></g></g>`});
+  const[hx,hy]=pos[cur];
+  s+=`<g id="mhero" style="transform:translate(${hx-18}px,${hy-68}px);transition:transform .7s ease-in-out"><g class="bob">${rects(HERO,HPAL,3)}</g></g>`;
+  return s+'</svg>'}
+function heroSpot(w,items){if(w===LASTW)return allDone()?0:1;let k=items.findIndex(it=>!it.done&&it.open);if(k<0){k=items.map(it=>it.done).lastIndexOf(true);if(k<0)k=0}return k}
+
+/* ---------- HUD, оверлеи ---------- */
+function renderTop(){$('tHearts').textContent='❤️'.repeat(S.hearts)+'🖤'.repeat(3-S.hearts);
+  $('tLv').textContent='LV '+level();$('tLvBar').style.width=(S.xp%100)+'%';$('tCoins').textContent=S.coins;$('tStreak').textContent=S.streak}
+function setScreen(html,cls,style=''){clearInterval(typer);$('app').innerHTML=`<div class="screen ${cls}" style="${style}">${html}</div>`;renderTop()}
+function ov(html,cls=''){closeOv();const d=document.createElement('div');d.className='ov '+cls;d.id='ov';d.innerHTML=html;$('app').appendChild(d);return d}
+function closeOv(){const o=$('ov');if(o)o.remove()}
+function toast(t){const o=document.querySelector('.toast');if(o)o.remove();const d=document.createElement('div');d.className='toast';d.textContent=t;$('app').appendChild(d);setTimeout(()=>d.remove(),2200)}
+
+/* ---------- начален екран ---------- */
+function renderTitle(){screen='title';const started=doneCount()>0;
+  setScreen(`${mapSVG(1,false)}<div class="tcenter">
+   <div class="logo-big pix">PYTHON</div><div class="logo-sub pix">Приключение</div>
+   <div class="tagline pix">Курс по програмиране. <span>Като игра.</span></div>
+   <div class="thero bob">${heroSVG(8)}</div>
+   ${S.name?`<div class="hello pix">Герой: ${esc(S.name)} · LV ${level()}</div>`:`<input id="hn" class="pixinput" placeholder="Как се казва твоят герой?" maxlength="20" onkeydown="if(event.key==='Enter')startGame()">`}
+   <button class="gbtn green start blink" onclick="startGame()">▶ ${started?'Продължи':'Играй'}</button>
+   <div class="trow"><button class="gbtn sm" onclick="renderSandbox()">🧪 Пясъчник</button><button class="gbtn sm" onclick="renderCert()">📜 Сертификат</button><button class="gbtn sm" onclick="openSettings()">⚙️ Настройки</button></div></div>`,'title')}
+function startGame(){const n=$('hn');if(n&&n.value.trim()){S.name=n.value.trim()}
+  const ni=QUESTS.findIndex(q=>!S.done[q.id]);S.world=ni<0?LASTW:QUESTS[ni].w;save();sndStart();renderMap()}
+
+/* ---------- карта на света ---------- */
+function renderMap(){screen='map';const w=S.world||1;const th=THEMES[w];const W=WORLDS[w-1];
+  const qs=QUESTS.filter(q=>q.w===w);const stars=qs.filter(q=>S.done[q.id]).length;
+  setScreen(`${mapSVG(w)}
+   <button class="arrow L" ${w===1?'disabled':''} onclick="switchW(-1)">◀</button>
+   <button class="arrow R" ${w===LASTW?'disabled':''} onclick="switchW(1)">▶</button>
+   <div class="banner pix"><span class="wbadge">Свят ${w}</span>${W.icon} ${W.place}<small class="hide-m" style="opacity:.75;text-transform:none;font-family:Trebuchet MS">· ${W.name}</small>${w<LASTW?` <span>⭐ ${stars}/${qs.length}</span>`:''}</div>
+   ${worldOpen(w)?'':`<div class="lockov"><div class="rpg pix">🔒 Заключен свят<br><small style="font-size:16px;text-transform:none">Мини всички нива в Свят ${w-1}, за да влезеш тук.</small><br><br><button class="gbtn yellow sm" onclick="switchW(-1)">◀ Назад</button></div></div>`}`,'map',`background:${th.sky[1]}`)}
+function switchW(d){const w=Math.min(LASTW,Math.max(1,(S.world||1)+d));if(w===S.world)return;S.world=w;save();sndClick();renderMap()}
+function nodeClick(k){const w=S.world;const pos=w===LASTW?POSL:POS10;
+  if(w===LASTW){moveHero(pos[k]);setTimeout(()=>k===0?renderCert():renderSandbox(),650);return}
+  const i=QUESTS.findIndex(q=>q.w===w)+k;
+  if(!unlocked(i)){const n=$('nd'+k);n.classList.remove('shake');void n.getBBox();n.classList.add('shake');sndBad();toast('🔒 Първо мини предишното ниво!');return}
+  moveHero(pos[k]);setTimeout(()=>openQuest(QUESTS[i].id),720)}
+function moveHero([x,y]){const h=$('mhero');if(!h)return;h.classList.add('walking');h.style.transform=`translate(${x-18}px,${y-68}px)`;sndStep()}
+document.addEventListener('keydown',e=>{if(screen==='map'&&!$('ov')){if(e.key==='ArrowLeft')switchW(-1);if(e.key==='ArrowRight')switchW(1)}});
+
+/* ---------- платно ---------- */
+let animId=0;
+function drawTurtle(x,X,Y,h){x.save();x.translate(200+X,200-Y);x.rotate(-h*Math.PI/180);
+  x.fillStyle='#2e9e44';x.strokeStyle='#14532d';x.lineWidth=1.5;
+  [[6,6],[6,-6],[-6,6],[-6,-6]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,3,0,7);x.fill()});
+  x.beginPath();x.arc(11,0,4,0,7);x.fill();x.fillStyle='#7ee08a';x.beginPath();x.ellipse(0,0,9,7,0,0,7);x.fill();x.stroke();
+  x.fillStyle='#000';x.fillRect(12,-2,2,2);x.restore()}
+function drawScene(cv,ops,ghost,bg,upto,endState){const x=cv.getContext('2d');const k=cv.width/400;x.setTransform(k,0,0,k,0,0);
+  x.fillStyle=bg||'#fffdf3';x.fillRect(0,0,400,400);
+  x.strokeStyle='rgba(60,40,120,.07)';x.lineWidth=1;for(let i=0;i<=400;i+=20){x.beginPath();x.moveTo(i,0);x.lineTo(i,400);x.moveTo(0,i);x.lineTo(400,i);x.stroke()}
+  x.strokeStyle='rgba(60,40,120,.16)';x.beginPath();x.moveTo(200,0);x.lineTo(200,400);x.moveTo(0,200);x.lineTo(400,200);x.stroke();
+  x.lineCap='round';x.lineJoin='round';
+  if(ghost){for(const o of ghost){if(o.t==='fill'){x.fillStyle='rgba(150,110,255,.13)';x.beginPath();o.pts.forEach(([a,b],i)=>i?x.lineTo(200+a,200-b):x.moveTo(200+a,200-b));x.fill()}}
+    x.strokeStyle='rgba(150,110,255,.33)';x.lineWidth=11;for(const o of ghost)if(o.t==='line'){x.beginPath();x.moveTo(200+o.x1,200-o.y1);x.lineTo(200+o.x2,200-o.y2);x.stroke()}}
+  const n=upto===undefined?ops.length:upto,fin=n>=ops.length;let last=null;
+  const one=o=>{if(o.t==='line'){x.strokeStyle=o.c;x.lineWidth=o.w;x.beginPath();x.moveTo(200+o.x1,200-o.y1);x.lineTo(200+o.x2,200-o.y2);x.stroke()}
+    else if(o.t==='fill'){x.fillStyle=o.c;x.beginPath();o.pts.forEach(([a,b],i)=>i?x.lineTo(200+a,200-b):x.moveTo(200+a,200-b));x.closePath();x.fill()}
+    else if(o.t==='dot'){x.fillStyle=o.c;x.beginPath();x.arc(200+o.x,200-o.y,o.r,0,7);x.fill()}
+    else if(o.t==='text'){x.fillStyle=o.c;x.font='bold 16px Trebuchet MS, Arial';x.fillText(o.s,200+o.x,200-o.y)}};
+  if(fin){ops.forEach(o=>{if(o.t==='fill')one(o)});ops.forEach(o=>{if(o.t!=='fill')one(o)})}else for(let i=0;i<n;i++)one(ops[i]);
+  for(let i=n-1;i>=0;i--)if(ops[i].x2!==undefined){last=ops[i];break}
+  if(fin&&endState)drawTurtle(x,endState.x,endState.y,endState.h);else if(last)drawTurtle(x,last.x2,last.y2,last.h);else drawTurtle(x,0,0,0)}
+function animateDraw(cv,r,ghost,done){cancelAnimationFrame(animId);const N=r.ops.length;if(!N){drawScene(cv,[],ghost,r.bg,0,r.end);done&&done();return}
+  const step=Math.max(1,Math.ceil(N/80));let i=0;(function f(){i=Math.min(N,i+step);drawScene(cv,r.ops,ghost,r.bg,i,r.end);if(i<N)animId=requestAnimationFrame(f);else done&&done()})()}
+function canvasHTML(){return`<div class="cvbox"><canvas id="cv" width="800" height="800"></canvas></div>`}
+
+/* ---------- редактор ---------- */
+function editorHTML(code){return`<div class="editor"><pre class="gutter" id="gut"></pre><textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${esc(code)}</textarea></div>`}
+function wireEditor(onChange,onRun){
+  const ta=$('ed'),gu=$('gut');
+  const upd=(err)=>{const n=ta.value.split('\n').length;let h='';for(let i=1;i<=n;i++)h+=(i===err?`<span class="er">${i}</span>`:i)+'\n';gu.innerHTML=h;gu.scrollTop=ta.scrollTop};
+  ta.addEventListener('input',()=>{upd();onChange&&onChange(ta.value)});
+  ta.addEventListener('scroll',()=>gu.scrollTop=ta.scrollTop);
+  ta.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();onRun();return}
+    if(e.key==='Tab'){e.preventDefault();const s=ta.selectionStart;
+      if(e.shiftKey){const ls=ta.value.lastIndexOf('\n',s-1)+1;const m=ta.value.slice(ls).match(/^ {1,4}/);if(m){ta.setRangeText('',ls,ls+m[0].length,'end');ta.selectionStart=ta.selectionEnd=Math.max(ls,s-m[0].length)}}
+      else ta.setRangeText('    ',s,ta.selectionEnd,'end');
+      ta.dispatchEvent(new Event('input'));return}
+    if(e.key==='Enter'){e.preventDefault();const s=ta.selectionStart;const ls=ta.value.lastIndexOf('\n',s-1)+1;const line=ta.value.slice(ls,s);
+      let ind=line.match(/^ */)[0];if(/:\s*(#.*)?$/.test(line))ind+='    ';
+      ta.setRangeText('\n'+ind,s,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}});
+  upd();return upd}
+function fixQuotes(c){return c.replace(/[„“”″]/g,'"').replace(/[‘’‚′]/g,"'")}
+function showRun(code){const r=runCode(code,p=>window.prompt(p||'Въведи стойност:'));const con=$('con');
+  let h=r.out?esc(r.out):'';
+  if(r.err)h+=`<span class="err">${h&&!h.endsWith('\n')?'\n':''}💥 ${r.err.line?'Ред '+r.err.line+': ':''}${esc(r.err.type)}\n${esc(r.err.message)}</span>`;
+  if(!h)h='<span class="dim">(програмата не отпечата нищо – използвай print())</span>';
+  con.innerHTML=h;con.scrollTop=0;return r}
+function setRes(cls,html){const r=$('res');r.className='res '+cls;r.innerHTML=html}
+
+/* ---------- ниво ---------- */
+function openQuest(id){
+  screen='quest';curQ=QUESTS.find(q=>q.id===id);const q=curQ;const w=q.w,th=THEMES[w];S.world=w;save();
+  const li=QUESTS.filter(x=>x.w===w).indexOf(q)+1;const npc=NPCS[q.boss?'dragon':th.npc];
+  const right=q.type==='draw'?`<div class="term" id="colR">
+     <div class="termbar"><i style="background:#ef4444"></i><i style="background:#ffd23f"></i><i style="background:#43c463"></i><span class="pix">&nbsp;Вълшебното платно</span><span class="kbd">Ctrl+Enter = Run</span></div>
+     <div class="drawrow">${editorHTML(S.code[q.id]??q.starter)}${canvasHTML()}</div>
+     <div class="ctrl"><button class="gbtn run" id="runB">▶ Run</button><button class="gbtn sm yellow" onclick="showHint()">💡 Подсказка</button><button class="gbtn sm" title="Начален код" onclick="resetCode()">↺</button>${S.teacher?'<button class="gbtn sm purple" onclick="showSol()">👩‍🏫 Решение</button>':''}</div>
+     <div id="res"></div><div class="console small" id="con"><span class="dim">Лилавият контур показва какво да нарисуваш. Натисни ▶ RUN!</span></div></div>`
+   :q.type==='code'?`<div class="term" id="colR">
+     <div class="termbar"><i style="background:#ef4444"></i><i style="background:#ffd23f"></i><i style="background:#43c463"></i><span class="pix">&nbsp;Конзолата на героя</span><span class="kbd">Ctrl+Enter = Run</span></div>
+     ${editorHTML(S.code[q.id]??q.starter)}
+     <div class="ctrl"><button class="gbtn run" id="runB">▶ Run</button><button class="gbtn sm yellow" onclick="showHint()">💡 Подсказка</button><button class="gbtn sm" title="Начален код" onclick="resetCode()">↺</button>${S.teacher?'<button class="gbtn sm purple" onclick="showSol()">👩‍🏫 Решение</button>':''}</div>
+     <div id="res"></div><div class="console" id="con"><span class="dim">Натисни ▶ RUN, за да пуснеш кода си.</span></div></div>`
+   :`<div class="term" id="colR"><div class="termbar"><i style="background:#ef4444"></i><i style="background:#ffd23f"></i><i style="background:#43c463"></i><span class="pix">&nbsp;Загадка: какво ще се отпечата?</span></div>
+     <pre class="qcode">${esc(q.code)}</pre><div id="res"></div>
+     <div class="qopts">${q.options.map((o,i)=>`<button class="gbtn" id="o${i}" onclick="answer(${i})">${esc(o)}</button>`).join('')}</div></div>`;
+  setScreen(`<div class="lvhead"><button class="gbtn sm" onclick="renderMap()">✖ Карта</button><span class="wbadge">${WORLDS[w-1].icon} ${w}-${li}</span>
+    <h2 class="pix lvtitle">${esc(q.title)}</h2><span class="rchip">${S.done[q.id]?'⭐ Преминато':'🎁 +'+q.xp+' XP'}</span></div>
+   <div class="mtabs"><button id="tb0" class="on" onclick="mtab(0)">📜 Мисия</button><button id="tb1" onclick="mtab(1)">💻 Код</button></div>
+   <div class="lvbody" id="lvb" data-tab="0">
+    <div class="rpg dialog" id="colL">
+     <div class="npcrow"><div class="portrait" style="background:${npc.bg}">${pixSVG(npc.map,npc.pal,8)}</div><div><div class="npcname pix">${npc.name}</div>
+      ${q.boss?`<div class="hpbar"><i id="bossHp" style="width:${S.done[q.id]?0:100}%"></i></div><small>HP на дракона</small>`:`<small style="opacity:.8">${WORLDS[w-1].place}</small>`}</div></div>
+     <div class="dtabs">${['📜 История','💡 Научи','🎯 Задача'].map((t,k)=>`<button id="dt${k}" onclick="page(${k})">${t}</button>`).join('')}</div>
+     <div class="dcontent" id="dc"></div>
+     <div class="dnav"><button class="gbtn sm" id="dprev" onclick="page(curPage-1)">◀</button><div class="ddots" id="ddots"></div><button class="gbtn sm yellow" id="dnext" onclick="nextPage()">▶</button></div>
+    </div>${right}</div>`,'level',`background:linear-gradient(${th.sky[0]},${th.sky[1]})`);
+  if(q.type!=='quiz'){const upd=wireEditor(v=>{S.code[q.id]=v;save()},runQuest);$('runB').onclick=runQuest;curQ._upd=upd}
+  if(q.type==='draw'){q._t=q._t||runCode(q.sol).ops;drawScene($('cv'),[],q._t,null,0)}
+  page(0);
+  ov(`<div class="pix">Свят ${w} · Ниво ${li}</div>`,'splash');setTimeout(()=>{const o=$('ov');if(o&&o.classList.contains('splash'))o.remove()},1300)}
+function page(k){const q=curQ;if(k<0||k>2)return;curPage=k;clearInterval(typer);const dc=$('dc');
+  for(let i=0;i<3;i++)$('dt'+i).classList.toggle('on',i===k);
+  $('ddots').innerHTML=[0,1,2].map(i=>`<i class="${i===k?'on':''}"></i>`).join('');
+  $('dprev').disabled=k===0;$('dnext').textContent=k===2?'⚔ Към кода':'▶';
+  if(k===0){dc.innerHTML='<p class="say" id="say"></p>';const t=q.story;let n=0;const el=$('say');
+    typer=setInterval(()=>{n+=2;el.textContent=t.slice(0,n);if(n>=t.length)clearInterval(typer)},22);dc.onclick=()=>{clearInterval(typer);el.textContent=t}}
+  else{dc.onclick=null;dc.innerHTML=k===1?q.theory:`<p>${q.task}</p>${q.exp?`<p style="margin:8px 0 0"><b>Очакван резултат:</b></p><div class="expected">${esc(q.exp)}</div>`:''}${q.example?`<p style="margin:8px 0 0"><b>Например:</b></p><div class="expected">${esc(q.example)}</div>`:''}${q.type==='quiz'?'<p>Избери верния отговор в прозореца със загадката. ➡</p>':''}`}
+  dc.scrollTop=0}
+function nextPage(){if(curPage<2)page(curPage+1);else{mtab(1);const e=$('ed');if(e)e.focus()}}
+function mtab(k){const b=$('lvb');if(!b)return;b.dataset.tab=k;$('tb0').classList.toggle('on',k===0);$('tb1').classList.toggle('on',k===1)}
+function showHint(){clearInterval(typer);mtab(0);for(let i=0;i<3;i++)$('dt'+i).classList.remove('on');$('dc').innerHTML=`<p class="pix" style="color:var(--yellow)">💡 Подсказка</p><pre class="ex">${esc(curQ.hint)}</pre>`;sndClick()}
+function showSol(){mtab(0);for(let i=0;i<3;i++)$('dt'+i).classList.remove('on');$('dc').innerHTML=`<p class="pix" style="color:var(--yellow)">👩‍🏫 Примерно решение</p><pre class="ex">${esc(curQ.sol)}</pre>`}
+function resetCode(){if(!confirm('Да върна ли началния код? Твоят код ще се изтрие.'))return;$('ed').value=curQ.starter;$('ed').dispatchEvent(new Event('input'))}
+function loseHeart(){S.hearts--;const h=$('tHearts');h.classList.remove('hit');void h.offsetWidth;h.classList.add('hit');
+  const r=h.getBoundingClientRect();const m=document.createElement('div');m.className='minus';m.textContent='-❤️';m.style.left=r.left+'px';m.style.top=(r.bottom)+'px';document.body.appendChild(m);setTimeout(()=>m.remove(),1000);
+  if(S.hearts<=0){S.hearts=3;save();renderTop();setTimeout(showHint,400);return' Сърцата свършиха и се възстановиха – виж подсказката!'}save();renderTop();return''}
+function errTip(e){return{SyntaxError:'Провери скобите, кавичките и двоеточията.',IndentationError:'Командите вътре в if/for/while/def са с 4 интервала навътре.',NameError:'Внимавай с правописа – малки и главни букви са различни!',TypeError:'Провери дали не смесваш текст и числа.'}[e.type]||''}
+function runQuest(){
+  const ta=$('ed');const code=fixQuotes(ta.value);if(code!==ta.value){ta.value=code;S.code[curQ.id]=code;save()}
+  const r=showRun(code);const q=curQ;q._upd(r.err?r.err.line:0);
+  const judge=()=>{if(r.err){sndBad();setRes('err',`🛠️ Грешка в кода! ${errTip(r.err)}`);return}
+    const msg=q.check(r.out,code,r,q);
+    if(msg){sndBad();setRes('bad',`❌ Почти! ${esc(msg)}${loseHeart()}`);return}
+    setRes('ok','✅ Браво! Нивото е преминато!');win()};
+  if(q.type==='draw'){if(!r.out&&!r.err)$('con').innerHTML='<span class="dim">🐢 Костенурката рисува…</span>';setRes('','');$('runB').disabled=true;animateDraw($('cv'),r,q._t,()=>{const b=$('runB');if(b)b.disabled=false;if(screen==='quest'&&curQ===q)judge()})}
+  else judge()}
+function answer(i){const q=curQ;if($('o'+q.answer).classList.contains('good'))return;
+  if(i===q.answer){$('o'+i).classList.add('good');setRes('ok',`✅ ${esc(q.explain)}`);win()}
+  else{const b=$('o'+i);b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');sndBad();setRes('bad',`❌ Не е това. Опитай пак!${loseHeart()}`)}}
+function touchStreak(){const t=day();if(S.lastDay===t)return;const y=new Date();y.setDate(y.getDate()-1);S.streak=S.lastDay===day(y)?S.streak+1:1;S.lastDay=t}
+function win(){
+  const q=curQ;const first=!S.done[q.id];const lv0=level();
+  if(first){S.done[q.id]=true;S.xp+=q.xp;S.coins+=q.boss?50:10}
+  S.hearts=3;touchStreak();save();renderTop();sndWin();if(q.type!=='draw')cancelAnimationFrame(animId);
+  if(q.boss&&$('bossHp'))$('bossHp').style.width='0%';
+  const lvUp=level()>lv0,idx=QUESTS.indexOf(q),nxt=QUESTS[idx+1],all=allDone();
+  setTimeout(()=>{confetti();
+   ov(`<div class="vic"><div class="vtitle pix">${q.boss?'Драконът е победен!':'Нивото е преминато!'}</div>
+    <div class="stars"><span>⭐</span><span>⭐</span><span>⭐</span></div><div class="chest">${chestSVG()}</div>
+    ${first?`<div class="reward"><span>+${q.xp} XP</span><span>+${q.boss?50:10} 🪙</span></div>`:'<div class="lvup">Повторение – и това е тренировка! 💪</div>'}
+    ${first&&q.item?`<div class="lvup">🎒 Получаваш: <b style="font-size:1.3em">${q.item[0]}</b> ${q.item[1]}</div>`:''}
+    ${lvUp?`<div class="lvup pix">⬆ Ново ниво: LV ${level()}!</div>`:''}
+    ${all&&first?'<div class="lvup">Ти мина целия курс! Сертификатът е отключен! 📜</div>':''}
+    <div class="trow">${all?`<button class="gbtn yellow blink" onclick="closeOv();renderCert()">📜 Сертификат</button>`:nxt?`<button class="gbtn green blink" onclick="closeOv();${nxt.w!==q.w?`S.world=${nxt.w};save();renderMap()`:`openQuest('${nxt.id}')`}">${nxt.w!==q.w?'Нов свят ▶':'Следващо ниво ▶'}</button>`:''}
+    <button class="gbtn" onclick="closeOv();renderMap()">🗺️ Карта</button></div></div>`)},q.boss?700:250)}
+
+/* ---------- раница ---------- */
+function openBag(){const items=QUESTS.filter(q=>q.item);const got=items.filter(q=>S.done[q.id]).length;
+  ov(`<div class="rpg modal" style="max-width:640px"><h2 class="pix">🎒 Раницата на ${esc(S.name||'героя')}</h2>
+   <p style="margin:0 0 10px">Събрани предмети: <b style="color:var(--yellow)">${got} / ${items.length}</b> · LV ${level()} · ${S.xp} XP · ${S.coins} 🪙</p>
+   <div class="bag">${items.map(q=>S.done[q.id]?`<div class="slot" title="${esc(q.item[1])}"><span>${q.item[0]}</span><small>${esc(q.item[1])}</small></div>`:`<div class="slot empty" title="Мини „${esc(q.title)}“"><span>❔</span><small>???</small></div>`).join('')}</div>
+   <div class="trow" style="margin-top:14px"><button class="gbtn" onclick="closeOv()">✖ Затвори</button></div></div>`)}
+
+/* ---------- пясъчник ---------- */
+const SAND=`# 🧪 Пясъчник – пиши и рисувай каквото искаш!
+from turtle import *
+from random import *
+
+cveta = ["red", "gold", "blue", "green", "purple"]
+for i in range(12):
+    color(choice(cveta))
+    circle(60)
+    left(30)
+
+zar = randint(1, 6)
+print("Хвърли зар и падна", zar)
+`;
+function renderSandbox(){screen='sandbox';const th=THEMES[3];
+  setScreen(`<div class="lvhead"><button class="gbtn sm" onclick="renderMap()">✖ Карта</button><h2 class="pix lvtitle">🧪 Пясъчник</h2></div>
+   <div class="mtabs"><button id="tb0" onclick="mtab(0)">📜 Команди</button><button id="tb1" class="on" onclick="mtab(1)">💻 Код</button></div>
+   <div class="lvbody" id="lvb" data-tab="1"><div class="rpg dialog" id="colL">
+    <div class="npcrow"><div class="portrait" style="background:${NPCS.witch.bg}">${pixSVG(NPCS.witch.map,NPCS.witch.pal,8)}</div><div><div class="npcname pix">${NPCS.witch.name}</div><small>Тук няма задачи – само експерименти!</small></div></div>
+    <div class="dcontent" style="border-radius:6px">
+     <p><b>Какво можеш да използваш:</b></p>
+     <pre class="ex">print("текст", x)
+x = input("Въпрос? ")
+if / elif / else
+for i in range(5):
+while x > 0:
+def име(параметър):
+    return ...
+f"Имам {x} монети"
+len  str  int  float
+
+from turtle import *
+forward(100)  left(90)
+circle(50)  color("red")
+
+from random import *
+randint(1, 6)
+max  min  sum  sorted
+списък.append(...)
+текст.upper()  .lower()</pre></div><div style="height:12px"></div></div>
+    <div class="term" id="colR"><div class="termbar"><i style="background:#ef4444"></i><i style="background:#ffd23f"></i><i style="background:#43c463"></i><span class="pix">&nbsp;Свободен код</span><span class="kbd">Ctrl+Enter = Run</span></div>
+     <div class="drawrow">${editorHTML(S.code.sand??SAND)}${canvasHTML()}</div>
+     <div class="ctrl"><button class="gbtn run" id="runB">▶ Run</button><button class="gbtn sm" onclick="$('ed').value='';$('ed').dispatchEvent(new Event('input'))">🧹 Изчисти</button></div>
+     <div class="console small" id="con"><span class="dim">Резултатът ще се появи тук…</span></div></div></div>`,'level',`background:linear-gradient(${th.sky[0]},${th.sky[1]})`);
+  const upd=wireEditor(v=>{S.code.sand=v;save()},run);$('runB').onclick=run;
+  drawScene($('cv'),[],null,null,0);
+  function run(){const ta=$('ed');ta.value=fixQuotes(ta.value);const r=showRun(ta.value);upd(r.err?r.err.line:0);r.err?sndBad():sndClick();animateDraw($('cv'),r,null)}}
+
+/* ---------- сертификат ---------- */
+function renderCert(){screen='cert';
+  if(!allDone()&&!S.teacher){setScreen(`${mapSVG(5,false)}<div class="certwrap"><div class="rpg" style="padding:26px;text-align:center;max-width:520px">
+    <div style="font-size:64px">🔒📜</div><h2 class="pix" style="color:var(--yellow)">Сертификатът е заключен</h2>
+    <p style="font-size:19px">Мини всички ${QUESTS.length} нива, за да го отключиш.<br>Сега си на <b>${doneCount()} / ${QUESTS.length}</b>.</p>
+    <div class="hpbar" style="width:100%;height:20px;margin:10px 0 16px"><i style="width:${doneCount()/QUESTS.length*100}%;background:var(--green)"></i></div>
+    <button class="gbtn yellow" onclick="renderMap()">🗺️ Към картата</button></div></div>`,'cert');return}
+  const d=new Date(),ds=d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear();
+  setScreen(`${mapSVG(5,false)}<div class="certwrap"><div class="crow noprint"><button class="gbtn sm" onclick="renderMap()">✖ Карта</button>
+    <input class="pixinput" id="cn" style="width:260px;padding:6px 10px;font-size:17px" placeholder="Твоето име…" value="${esc(S.name)}">
+    <button class="gbtn sm yellow" onclick="S.name=$('cn').value.trim();save();renderCert()">✔ Запиши</button><button class="gbtn sm blue" onclick="window.print()">🖨️ Принтирай</button></div>
+   <div class="cert"><div style="font-size:clamp(34px,7vh,58px)">🏆</div><div class="pix">Сертификат</div><h1>Python Герой</h1>
+    <p>Този сертификат се връчва на</p><div class="nm">${S.name?esc(S.name):'_______________'}</div>
+    <p>за успешно преминаване на всички ${QUESTS.length} нива на курса<br><b>„Python Приключение“</b> – от Начинаещ до Експерт.</p>
+    <p class="pix">LV ${level()} · ${S.xp} XP · ${S.coins} 🪙</p>
+    <div class="sign"><div>Дата: ${ds}</div><div>Учител: ____________</div></div></div></div>`,'cert')}
+
+/* ---------- настройки ---------- */
+function openSettings(){
+  ov(`<div class="rpg modal"><h2 class="pix">⚙️ Настройки</h2>
+   <input class="pixinput" id="sn" placeholder="Името на героя" value="${esc(S.name)}">
+   <label class="row"><input type="checkbox" id="ss" ${S.sound?'checked':''}> 🔊 Звуци</label>
+   <label class="row"><input type="checkbox" id="st" ${S.teacher?'checked':''}> 👩‍🏫 Учителски режим (отключва всички нива и показва решенията)</label>
+   <div class="trow"><button class="gbtn green" onclick="S.name=$('sn').value.trim();S.sound=$('ss').checked;S.teacher=$('st').checked;save();closeOv();refresh()">✔ Запиши</button>
+   <button class="gbtn red" onclick="if(confirm('Сигурен ли си? Целият прогрес ще се изтрие.')){S=Object.assign({},DEF,{code:{},done:{},sec:{}});save();closeOv();renderTitle()}">🗑️ Нулирай</button>
+   <button class="gbtn" onclick="closeOv()">✖</button></div></div>`)}
+function refresh(){if(screen==='map')renderMap();else if(screen==='quest')openQuest(curQ.id);else if(screen==='cert')renderCert();else if(screen==='title')renderTitle();else renderTop()}
+
+/* ---------- време днес ---------- */
+setInterval(()=>{if(document.visibilityState==='visible'&&(screen==='quest'||screen==='sandbox')){const t=day();S.sec[t]=(S.sec[t]||0)+15;save()}},15000);
+renderTitle();
+</script>
+</body>
+</html>
